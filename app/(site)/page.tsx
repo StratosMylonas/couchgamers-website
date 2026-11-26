@@ -8,7 +8,7 @@ import { SectionHeading } from "@/components/ui/SectionHeading";
 import { VideoGrid, isPortrait } from "@/components/video/VideoGrid";
 import { ScheduleItem } from "@/components/live/StreamCards";
 import { LiveStatusBadge } from "@/components/ui/Badges";
-import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { ReviewScoreBadge } from "@/components/reviews/ReviewScoreBadge";
 import type { ReviewSummary } from "@/types/content";
 import { ArrowRightIcon, DownloadIcon, TwitchIcon } from "@/components/icons";
 import { JsonLd } from "@/components/seo/JsonLd";
@@ -252,7 +252,7 @@ function ReviewSideItem({ review }: { review: ReviewSummary }) {
           </Link>
         </h3>
       </div>
-      <ScoreBadge score={review.score} size="sm" />
+      <ReviewScoreBadge scoring={review.scoring} size="sm" />
     </article>
   );
 }

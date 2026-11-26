@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReviewSummary } from "@/types/content";
 import { CmsImage } from "@/components/ui/CmsImage";
-import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import { ReviewScoreBadge } from "@/components/reviews/ReviewScoreBadge";
 import { SampleBadge } from "@/components/ui/Badges";
 import { PLATFORM_SHORT, formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
@@ -47,7 +47,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
             </H>
             <p className="mt-3 hidden max-w-2xl text-fg-muted sm:line-clamp-2">{review.summary}</p>
           </div>
-          <ScoreBadge score={review.score} size="md" className="shrink-0" />
+          <ReviewScoreBadge scoring={review.scoring} size="md" className="shrink-0" />
         </div>
       </article>
     );
@@ -71,7 +71,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
           </H>
           <p className="mt-3 line-clamp-4 text-fg-muted">{review.summary}</p>
           <div className="mt-auto flex items-center justify-between gap-4 pt-6">
-            <ScoreBadge score={review.score} size="md" showLabel />
+            <ReviewScoreBadge scoring={review.scoring} size="md" showLabel label={review.isSample ? "Ενδεικτική" : undefined} />
             <ul className="flex flex-wrap justify-end gap-1.5">
               {review.platforms.slice(0, 4).map((p) => (
                 <li key={p} className="tag">
@@ -92,7 +92,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
           <Cover review={review} sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw" />
         </div>
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/90 to-transparent" aria-hidden />
-        <ScoreBadge score={review.score} size="sm" className="absolute bottom-3 right-3" />
+        <ReviewScoreBadge scoring={review.scoring} size="sm" className="absolute bottom-3 right-3" />
         {review.isSample ? <SampleBadge className="absolute left-3 top-3 bg-bg/80" /> : null}
       </div>
       <div className="mt-3">

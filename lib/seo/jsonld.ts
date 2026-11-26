@@ -128,14 +128,22 @@ export function reviewJsonLd(review: Review): Json {
     publisher: { "@id": ORG_ID },
     inLanguage: "el-GR",
   };
-  if (review.isSample) return { ...base, "@type": "Article" };
+  // Sample reviews have illustrative scores and pending reviews have none: no rating markup.
+  if (review.isSample || review.scoring.kind === "pending") return { ...base, "@type": "Article" };
+
+  const notes = (items: string[]) => ({
+    "@type": "ItemList",
+    itemListElement: items.map((name, i) => ({ "@type": "ListItem", position: i + 1, name })),
+  });
 
   return {
     ...base,
     "@type": "Review",
     name: review.headline,
     reviewBody: review.verdict || review.summary,
-    reviewRating: { "@type": "Rating", ratingValue: review.score, bestRating: 10, worstRating: 0 },
+    reviewRating: { "@type": "Rating", ratingValue: review.scoring.final, bestRating: 10, worstRating: 0 },
+    ...(review.pros.length ? { positiveNotes: notes(review.pros) } : {}),
+    ...(review.cons.length ? { negativeNotes: notes(review.cons) } : {}),
     itemReviewed: {
       "@type": "VideoGame",
       name: review.gameTitle,

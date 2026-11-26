@@ -1,4 +1,5 @@
 import { defineQuery } from "next-sanity";
+import { PILLAR_KEYS } from "@/lib/reviews/framework";
 
 const image = /* groq */ `{
   "src": asset->url,
@@ -15,7 +16,7 @@ const author = /* groq */ `{
 const taxonomy = /* groq */ `{ title, "slug": slug.current, description }`;
 
 /** Portable Text with references expanded (inline images, internal links). */
-const body = /* groq */ `body[]{
+const richText = (field: string) => /* groq */ `${field}[]{
   ...,
   _type == "accessibleImage" => ${image},
   _type == "gallery" => { ..., "images": images[]${image} },
@@ -24,6 +25,9 @@ const body = /* groq */ `body[]{
     _type == "internalLink" => { ..., "refType": reference->_type, "slug": reference->slug.current }
   }
 }`;
+const body = richText("body");
+
+const pillarScores = PILLAR_KEYS.map((k) => `"${k}": pillars.${k}{ score, notApplicable }`).join(",\n  ");
 
 const seo = /* groq */ `seo{ title, description, focusKeyword, secondaryKeywords, noIndex, "socialImage": socialImage${image} }`;
 
@@ -53,7 +57,10 @@ export const reviewSummaryFields = /* groq */ `
   summary,
   "cover": cover${image},
   "image": mainImage${image},
-  score,
+  "legacyScore": score,
+  "pillarScores": {
+  ${pillarScores}
+  },
   "platforms": coalesce(platforms, []),
   "genres": coalesce(genres, []),
   releaseDate,
@@ -91,11 +98,14 @@ export const REVIEW_QUERY = defineQuery(`
   *[_type == "review" && slug.current == $slug][0]{
     ${reviewSummaryFields},
     developer, publisher, reviewedOn,
+    "reviewedPlatforms": coalesce(reviewedPlatforms, []),
+    buildVersion, reviewDate, testSetup, copySource, copySourceNote,
     ${body},
-    "gallery": coalesce(gallery[]${image}, []),
     "pros": coalesce(pros, []),
     "cons": coalesce(cons, []),
-    verdict,
+    verdict, whoShouldPlay,
+    "valueForMoney": valueForMoney{ rating, note },
+    videoUrl,
     ${seo}
   }
 `);

@@ -82,6 +82,19 @@ const ref = (id: string, withKey = true) => ({ _type: "reference", _ref: id, ...
 const keyed = <T extends object>(items: T[], type?: string) => items.map((i) => ({ ...(type ? { _type: type } : {}), _key: key(), ...i }));
 const slug = (current: string) => ({ _type: "slug", current });
 const body = (blocks: RichText) => blocks as unknown as Record<string, unknown>[];
+/** Rich text whose inline images/galleries are uploaded and turned into asset references. */
+async function bodyWithImages(blocks: RichText) {
+  return Promise.all(
+    body(blocks).map(async (block) => {
+      if (block._type === "accessibleImage") return { ...(await image(block as unknown as ImageData)), _key: block._key };
+      if (block._type === "gallery") {
+        const images = (block.images as ImageData[]).map((i) => image(i, true));
+        return { _type: "gallery", _key: block._key, images: await Promise.all(images) };
+      }
+      return block;
+    }),
+  );
+}
 const seo = (s: { title?: string; description?: string; focusKeyword?: string; secondaryKeywords?: string[] }) => ({ _type: "seo", ...s });
 
 const ids = {
@@ -145,18 +158,28 @@ async function build(): Promise<SanityDocumentStub[]> {
       summary: r.summary,
       cover: await image(r.cover),
       mainImage: await image(r.image),
-      body: body(r.body),
-      gallery: await Promise.all(r.gallery.map((g) => image(g, true))),
+      body: await bodyWithImages(r.body),
+      pillars:
+        r.scoring.kind === "framework"
+          ? Object.fromEntries(r.scoring.breakdown.map((p) => [p.key, p.notApplicable ? { notApplicable: true } : { score: p.score }]))
+          : undefined,
+      videoUrl: r.videoUrl,
       developer: r.developer,
       publisher: r.publisher,
       releaseDate: r.releaseDate,
       platforms: r.platforms,
-      reviewedOn: r.reviewedOn,
+      reviewedPlatforms: r.reviewedPlatforms,
+      buildVersion: r.buildVersion,
+      reviewDate: r.reviewDate,
+      testSetup: r.testSetup,
+      copySource: r.copySource,
+      copySourceNote: r.copySourceNote,
       genres: r.genres,
-      score: r.score,
       pros: r.pros,
       cons: r.cons,
       verdict: r.verdict,
+      whoShouldPlay: r.whoShouldPlay,
+      ...(r.valueForMoney ? { valueForMoney: r.valueForMoney } : {}),
       authors: r.authors.map((x) => ref(ids.author(x.slug))),
       publishedAt: r.publishedAt,
       updatedAt: r.updatedAt,

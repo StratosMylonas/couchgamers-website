@@ -1,4 +1,4 @@
-import type { RichText } from "@/types/content";
+import type { ImageData, RichText } from "@/types/content";
 
 /**
  * Tiny helper for authoring Portable Text in code (sample content + legal
@@ -22,7 +22,9 @@ type Node =
   | ["h2" | "h3" | "h4" | "blockquote", string]
   | ["ul" | "ol", string[]]
   | ["callout", { tone?: "info" | "note" | "spoiler"; title?: string; text: string }]
-  | ["quote", { quote: string; attribution?: string }];
+  | ["quote", { quote: string; attribution?: string }]
+  | ["image", ImageData]
+  | ["gallery", ImageData[]];
 
 export function pt(nodes: Node[]): RichText {
   const out: Record<string, unknown>[] = [];
@@ -48,6 +50,10 @@ export function pt(nodes: Node[]): RichText {
       out.push({ _type: "callout", _key: key(), ...(value as object) });
     } else if (kind === "quote") {
       out.push({ _type: "pullQuote", _key: key(), ...(value as object) });
+    } else if (kind === "image") {
+      out.push({ _type: "accessibleImage", _key: key(), ...(value as ImageData) });
+    } else if (kind === "gallery") {
+      out.push({ _type: "gallery", _key: key(), images: (value as ImageData[]).map((image) => ({ _key: key(), ...image })) });
     } else {
       out.push({ _type: "block", _key: key(), style: kind, markDefs: [], children: spans(value as string) });
     }

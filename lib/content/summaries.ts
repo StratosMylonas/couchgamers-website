@@ -28,7 +28,7 @@ export function toReviewSummary(r: Review | ReviewSummary): ReviewSummary {
     summary: r.summary,
     cover: r.cover,
     image: r.image,
-    score: r.score,
+    scoring: r.scoring,
     platforms: r.platforms,
     genres: r.genres,
     releaseDate: r.releaseDate,

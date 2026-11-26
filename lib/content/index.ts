@@ -34,6 +34,7 @@ import {
 import { toArticleSummary, toReviewSummary } from "./summaries";
 import { searchKey } from "@/lib/slugify";
 import { DEFAULT_MEDIA_KIT_URL, DEFAULT_SOCIALS } from "@/lib/site";
+import { compareByScore } from "@/lib/reviews/scoring";
 
 const source: ContentSource = isSanityConfigured ? sanitySource : sampleSource;
 
@@ -230,9 +231,9 @@ export async function getReviews(query: ReviewQuery = {}): Promise<Paginated<Rev
       case "oldest":
         return a.publishedAt.localeCompare(b.publishedAt);
       case "score-desc":
-        return b.score - a.score || b.publishedAt.localeCompare(a.publishedAt);
+        return compareByScore("desc")(a.scoring, b.scoring) || b.publishedAt.localeCompare(a.publishedAt);
       case "score-asc":
-        return a.score - b.score || b.publishedAt.localeCompare(a.publishedAt);
+        return compareByScore("asc")(a.scoring, b.scoring) || b.publishedAt.localeCompare(a.publishedAt);
       default:
         return b.publishedAt.localeCompare(a.publishedAt);
     }

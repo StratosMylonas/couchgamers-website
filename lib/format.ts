@@ -1,5 +1,6 @@
 import type { Platform, RichText } from "@/types/content";
 import { TIME_ZONE } from "@/lib/site";
+import { scoreClass } from "@/lib/reviews/framework";
 
 const dateFmt = new Intl.DateTimeFormat("el-GR", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE });
 const shortDateFmt = new Intl.DateTimeFormat("el-GR", { day: "numeric", month: "short", year: "numeric", timeZone: TIME_ZONE });
@@ -97,13 +98,7 @@ export function formatScore(score: number): string {
 }
 
 export function scoreLabel(score: number): string {
-  if (score >= 9.5) return "Αριστούργημα";
-  if (score >= 8.5) return "Εξαιρετικό";
-  if (score >= 7.5) return "Πολύ καλό";
-  if (score >= 6.5) return "Καλό";
-  if (score >= 5) return "Μέτριο";
-  if (score >= 3) return "Κακό";
-  return "Αποτυχία";
+  return scoreClass(score).label;
 }
 
 export function formatBytes(bytes?: number): string {

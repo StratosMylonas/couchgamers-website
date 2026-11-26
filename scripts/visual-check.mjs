@@ -12,7 +12,7 @@ import { chromium } from "playwright-core";
 import { existsSync, mkdirSync } from "node:fs";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const ROUTES = (process.env.ROUTES ?? "/,/articles,/articles/apo-ta-steam-machines-sto-steam-deck,/reviews,/reviews/still-wakes-the-deep-review,/videos,/live,/about,/partnerships,/contact,/privacy-policy,/authors/stratos,/does-not-exist")
+const ROUTES = (process.env.ROUTES ?? "/,/articles,/articles/apo-ta-steam-machines-sto-steam-deck,/reviews,/reviews/still-wakes-the-deep-review,/reviews/methodology,/videos,/live,/about,/partnerships,/contact,/privacy-policy,/authors/stratos,/does-not-exist")
   .split(",")
   .filter(Boolean);
 const VIEWPORTS = [

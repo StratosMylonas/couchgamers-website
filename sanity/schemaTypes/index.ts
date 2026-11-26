@@ -3,6 +3,7 @@ import { blockContent } from "./objects/blockContent";
 import { ctaLink, pillar, seo, socialLink } from "./objects/misc";
 import { article } from "./documents/article";
 import { review } from "./documents/review";
+import { videoReviewPlan } from "./documents/videoReviewPlan";
 import { author, category, tag } from "./documents/taxonomy";
 import { livestream, video } from "./documents/media";
 import { legalPage } from "./documents/legalPage";
@@ -25,6 +26,7 @@ export const schemaTypes = [
   pillar,
   article,
   review,
+  videoReviewPlan,
   author,
   category,
   tag,

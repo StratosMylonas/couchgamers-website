@@ -1,5 +1,8 @@
 import type { StructureResolver } from "sanity/structure";
 import { CalendarIcon } from "@sanity/icons/Calendar";
+import { ClipboardIcon } from "@sanity/icons/Clipboard";
+import { WarningOutlineIcon } from "@sanity/icons/WarningOutline";
+import { NEEDS_SCORING_FILTER } from "@/lib/reviews/framework";
 import { ChartUpwardIcon } from "@sanity/icons/ChartUpward";
 import { CogIcon } from "@sanity/icons/Cog";
 import { DocumentPdfIcon } from "@sanity/icons/DocumentPdf";
@@ -44,7 +47,27 @@ export const structure: StructureResolver = (S) =>
       S.listItem()
         .title("Reviews")
         .icon(StarIcon)
-        .child(S.documentTypeList("review").title("Reviews").defaultOrdering([{ field: "publishedAt", direction: "desc" }])),
+        .child(
+          S.list()
+            .title("Reviews")
+            .items([
+              S.listItem()
+                .title("Όλα τα reviews")
+                .icon(StarIcon)
+                .child(S.documentTypeList("review").title("Όλα τα reviews").defaultOrdering([{ field: "publishedAt", direction: "desc" }])),
+              S.listItem()
+                .title("Χρειάζονται βαθμολόγηση")
+                .icon(WarningOutlineIcon)
+                .child(S.documentList().title("Χρειάζονται βαθμολόγηση").filter(NEEDS_SCORING_FILTER)),
+              S.listItem()
+                .title("Video review plans")
+                .icon(ClipboardIcon)
+                .child(S.documentTypeList("videoReviewPlan").title("Video review plans")),
+              S.listItem()
+                .title("Δείγματα (για διαγραφή)")
+                .child(S.documentList().title("Δείγματα").filter('_type == "review" && isSample == true')),
+            ]),
+        ),
       S.divider(),
       S.documentTypeListItem("author").title("Συντάκτες").icon(UserIcon),
       S.documentTypeListItem("category").title("Κατηγορίες").icon(FolderIcon),

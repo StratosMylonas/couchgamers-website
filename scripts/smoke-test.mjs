@@ -99,6 +99,20 @@ console.log("\nSample review");
 const reviewHtml = await checkPage("/reviews/still-wakes-the-deep-review", { noindex: true });
 if (reviewHtml && /"reviewRating"/.test(reviewHtml)) fail("sample review exposes reviewRating JSON-LD");
 else ok("sample review has no rating markup");
+if (reviewHtml) {
+  const text = reviewHtml.replaceAll("<!-- -->", "");
+  const weightHints = (text.match(/aria-label="Βάρη κατηγοριών: [^"]*25%[^"]*"/g) ?? []).length;
+  if (text.includes('id="verdict"') && weightHints === 1) ok("score card at the end with one weights hint");
+  else fail(`sample review: score card or weights hint missing (${weightHints} hints)`);
+  if (text.includes("8,0") && text.includes('href="/reviews/methodology"')) ok("calculated score 8,0 and methodology link present");
+  else fail("sample review: calculated score or methodology link missing");
+}
+
+console.log("\nMethodology");
+const methodologyHtml = await checkPage("/reviews/methodology");
+const methodologyText = methodologyHtml?.replaceAll("<!-- -->", "");
+if (methodologyText && ["25%", "20%", "10%", "Αριστούργημα", "N/A"].every((s) => methodologyText.includes(s))) ok("methodology lists weights, classes and N/A rules");
+else fail("methodology page content incomplete");
 
 console.log("\nMachine-readable files");
 for (const [path, type] of [

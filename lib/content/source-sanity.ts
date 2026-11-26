@@ -5,8 +5,10 @@ import type {
   Author,
   ImageData,
   Livestream,
+  Platform,
   Review,
   ReviewSummary,
+  RichText,
   Seo,
   SocialLink,
   Video,
@@ -15,9 +17,12 @@ import type { ArticleIndexEntry, ContentSource } from "./source";
 import { sanityFetch } from "@/sanity/lib/fetch";
 import * as Q from "@/sanity/lib/queries";
 import { readingTimeFromWords } from "@/lib/format";
+import { resolveScoring } from "@/lib/reviews/scoring";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw GROQ results are validated by the mappers below */
 type Raw = Record<string, any> | null | undefined;
+
+const richText = (raw: unknown): RichText => (Array.isArray(raw) ? raw : []);
 
 export function mapImage(raw: Raw): ImageData | undefined {
   if (!raw?.src || !raw.width || !raw.height) return undefined;
@@ -86,7 +91,7 @@ export function mapArticleSummary(raw: Raw): ArticleIndexEntry | null {
 }
 
 export function mapReviewSummary(raw: Raw): ReviewSummary | null {
-  if (!raw?.slug || !raw.gameTitle || typeof raw.score !== "number" || !raw.publishedAt) return null;
+  if (!raw?.slug || !raw.gameTitle || !raw.publishedAt) return null;
   return {
     id: raw.id,
     slug: raw.slug,
@@ -95,7 +100,7 @@ export function mapReviewSummary(raw: Raw): ReviewSummary | null {
     summary: raw.summary ?? "",
     cover: mapImage(raw.cover),
     image: mapImage(raw.image),
-    score: Math.max(0, Math.min(10, raw.score)),
+    scoring: resolveScoring(raw.pillarScores, raw.legacyScore),
     platforms: raw.platforms ?? [],
     genres: raw.genres ?? [],
     releaseDate: raw.releaseDate ?? undefined,
@@ -163,16 +168,24 @@ export const sanitySource: ContentSource = {
     const raw = await sanityFetch<Raw>({ query: Q.REVIEW_QUERY, params: { slug }, tags: ["review", `review:${slug}`] });
     const summary = mapReviewSummary(raw);
     if (!summary || !raw) return null;
+    const reviewedPlatforms: Platform[] = raw.reviewedPlatforms?.length ? raw.reviewedPlatforms : raw.reviewedOn ? [raw.reviewedOn] : [];
     const review: Review = {
       ...summary,
       developer: raw.developer ?? undefined,
       publisher: raw.publisher ?? undefined,
-      reviewedOn: raw.reviewedOn ?? undefined,
-      body: Array.isArray(raw.body) ? raw.body : [],
-      gallery: (raw.gallery ?? []).map(mapImage).filter(Boolean),
+      reviewedPlatforms,
+      buildVersion: raw.buildVersion ?? undefined,
+      reviewDate: raw.reviewDate ?? undefined,
+      testSetup: raw.testSetup ?? undefined,
+      copySource: raw.copySource ?? undefined,
+      copySourceNote: raw.copySourceNote ?? undefined,
+      body: richText(raw.body),
       pros: raw.pros ?? [],
       cons: raw.cons ?? [],
       verdict: raw.verdict ?? "",
+      whoShouldPlay: raw.whoShouldPlay ?? undefined,
+      valueForMoney: raw.valueForMoney?.rating || raw.valueForMoney?.note ? { rating: raw.valueForMoney.rating ?? undefined, note: raw.valueForMoney.note ?? undefined } : undefined,
+      videoUrl: raw.videoUrl ?? undefined,
       seo: mapSeo(raw.seo),
     };
     return review;

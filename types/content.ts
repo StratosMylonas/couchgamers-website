@@ -1,4 +1,5 @@
 import type { PortableTextBlock } from "@portabletext/react";
+import type { COPY_SOURCE_LABELS, PillarScore, VALUE_FOR_MONEY_LABELS } from "@/lib/reviews/framework";
 
 export type RichText = PortableTextBlock[];
 
@@ -87,6 +88,17 @@ export type Platform =
   | "mobile"
   | "vr";
 
+/**
+ * How a review is scored:
+ * - framework: all six pillars scored (or justified N/A); final score is calculated.
+ * - legacy: published before the framework; keeps its original single score, no breakdown.
+ * - pending: neither, so no number is shown.
+ */
+export type ReviewScoring =
+  | { kind: "framework"; final: number; breakdown: PillarScore[] }
+  | { kind: "legacy"; final: number }
+  | { kind: "pending" };
+
 export interface ReviewSummary {
   id: string;
   slug: string;
@@ -95,7 +107,7 @@ export interface ReviewSummary {
   summary: string;
   cover?: ImageData;
   image?: ImageData;
-  score: number;
+  scoring: ReviewScoring;
   platforms: Platform[];
   genres: string[];
   releaseDate?: string;
@@ -106,15 +118,27 @@ export interface ReviewSummary {
   isSample?: boolean;
 }
 
+export type CopySource = keyof typeof COPY_SOURCE_LABELS;
+export type ValueForMoney = keyof typeof VALUE_FOR_MONEY_LABELS;
+
 export interface Review extends ReviewSummary {
   developer?: string;
   publisher?: string;
-  reviewedOn?: Platform;
+  /** Platforms the review was played on. Technical scores refer to these. */
+  reviewedPlatforms: Platform[];
+  buildVersion?: string;
+  reviewDate?: string;
+  testSetup?: string;
+  copySource?: CopySource;
+  copySourceNote?: string;
+  /** The full review text, with inline images. The score card follows it. */
   body: RichText;
-  gallery: ImageData[];
   pros: string[];
   cons: string[];
   verdict: string;
+  whoShouldPlay?: string;
+  valueForMoney?: { rating?: ValueForMoney; note?: string };
+  videoUrl?: string;
   seo: Seo;
 }
 

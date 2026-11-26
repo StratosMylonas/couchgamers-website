@@ -48,6 +48,7 @@ npm run dev                    # http://localhost:3000
 | `npm run test:visual` | Responsive screenshots + accessibility checks in a real browser (Edge/Chrome) |
 | `npm run check` | typecheck + lint + tests + build |
 | `npm run seed` | Import the sample content into Sanity (`-- --dry` to preview) |
+| `npm run reviews:audit` | Read-only list of Sanity reviews that still need scoring under the Review Framework |
 | `npm run assets` | Regenerates the optimized brand/social images in `public/` from the source folders |
 
 ---
@@ -94,12 +95,14 @@ app/
 components/            UI, grouped by feature
 lib/
   content/             data layer: one interface, Sanity or sample source
+  reviews/             Review Framework: pillars, weights, scoring formula, validation
   seo/                 metadata and JSON-LD builders
   contact.ts email.ts rate-limit.ts twitch.ts embeds.ts ...
 sanity/                schemas, desk structure, client, GROQ queries
 scripts/               seed, asset preparation, smoke test, visual check
 tests/                 Vitest unit tests
 docs/design-audit.md   brand assets, palette, typography, reference notes
+docs/review-framework.md  docs/video-review-template.md   review methodology, editorial principles, video checklist
 brand/ social-assets/ documents/   source material (not served)
 ```
 
@@ -124,7 +127,7 @@ Open `/studio` (for example `https://couchgamers.gr/studio`) and sign in with th
 | Studio menu item | Contents |
 | --- | --- |
 | Άρθρα | All articles, featured articles, and *Δείγματα (για διαγραφή)*, a list of the sample articles |
-| Reviews | Reviews (score, verdict, pros/cons, platforms, gallery) |
+| Reviews | All reviews, *Χρειάζονται βαθμολόγηση* (not fully scored), *Video review plans*, *Δείγματα* |
 | Συντάκτες / Κατηγορίες / Tags | Authors (Stratos, Karmelina), article categories, tags |
 | Videos | YouTube / Twitch / TikTok / Instagram videos |
 | Πρόγραμμα streams | Livestream schedule: upcoming, past, all |
@@ -135,11 +138,22 @@ Open `/studio` (for example `https://couchgamers.gr/studio`) and sign in with th
 
 Rules the schemas enforce:
 
-- **Reviews** without a score are published as text reviews; a score is never invented. Review rating markup (JSON-LD) is emitted only for reviews that are *not* marked as sample.
+- **Reviews** follow the [Review Framework](#review-framework). The final score is calculated from the six category scores and can't be entered by hand. A review can't be published until every category is scored (or marked N/A where allowed). Review rating markup (JSON-LD) is emitted only for real, scored reviews.
 - **Partnership stats** show the value, the source and the "updated at" date together. The site ships with none, so the stats blocks on Home and Partnerships stay hidden until real figures are entered. Leave them empty rather than entering old numbers.
 - **Rates** are hidden unless *showRates* is switched on in the Partnerships page.
 - **Legal pages** show a "pending legal review" notice while *requiresLegalReview* is on. Have a lawyer review them, then switch it off.
 - Every content document has an **isSample** toggle ("Περιεχόμενο δείγματος"). Sample items carry a visible label, are `noindex` and stay out of the sitemap.
+
+### Review Framework
+
+A written review is one rich-text body (with inline photos, galleries and videos), followed automatically by a score card: verdict, total score, a compact six-category breakdown (one small "?" lists all weights on hover/tap), pros/cons and value for money. Written and video reviews share the same scores. The full methodology and editorial principles are in [`docs/review-framework.md`](./docs/review-framework.md), the video checklist is in [`docs/video-review-template.md`](./docs/video-review-template.md), and the public version is at `/reviews/methodology`.
+
+- **One source of truth:** `lib/reviews/framework.ts` holds the categories, weights, formula, score classes and validation. The site, the Studio live score panel and the tests all import it.
+- **Formula:** Σ(score × weight) ÷ Σ(weights of applicable categories), rounded half up to the nearest 0.5 (like the category scores) and shown as e.g. `8,0`. N/A categories are excluded and the remaining weights are normalised. Gameplay and Technical Performance can never be N/A.
+- **Value for Money** is a separate indicator in the verdict and never affects the score.
+- **Pre-framework reviews:** the old `score` field is kept read-only. Until all six categories are filled in, the site shows it labeled "Βαθμολογία πριν το CouchGamers Review Framework", with no breakdown. Reviews with no score at all show "Σε αξιολόγηση" and emit no rating markup. Slugs and URLs are unchanged.
+- **Finding reviews to re-score:** open **Reviews → Χρειάζονται βαθμολόγηση** in the Studio, or run `npm run reviews:audit`.
+- **Video review plans** link to a review and show its scores read-only, so the video can't contradict the written review. They're internal notes, but a *published* plan can be read through the API if the dataset is public. Keep plans as drafts or make the dataset private.
 
 ### 4. Publishing
 
@@ -278,7 +292,7 @@ Update the cookie policy in the Studio to match the analytics you actually enabl
 ```bash
 npm run typecheck
 npm run lint
-npm test                 # unit tests: slugify/format, embeds, contact validation/spam/rate limit, JSON-LD
+npm test                 # unit tests: review scoring/N/A/validation, review mapping, slugify/format, embeds, contact, JSON-LD
 npm run build
 npm start                # in another terminal, then:
 npm run test:e2e         # routes, status codes, meta tags, JSON-LD, sitemap, headers, contact API
@@ -325,7 +339,7 @@ Sample content exists so the layout can be reviewed before real content is writt
 
 - **Without Sanity:** the samples live in `lib/content/sample-data.ts`. Connecting a Sanity project replaces them automatically for all lists (articles, reviews, videos).
 - **After `npm run seed`:** in the Studio, open **Άρθρα → Δείγματα (για διαγραφή)** and delete each sample article. Then do the same for the review and the videos marked "Περιεχόμενο δείγματος", or replace their content and switch the toggle off.
-  - The sample review has a placeholder score. Never publish it as a real review.
+  - The sample review has illustrative category scores (labeled "Ενδεικτική"). Never publish it as a real review.
 - **Singletons** (Home, About, Partnerships, Settings): edit the texts in the Studio.
 - **Legal pages:** replace the template text, have it reviewed, then switch *requiresLegalReview* off.
 - **Partnership stats:** enter current numbers with their source and date, or leave them empty (the section is then hidden).

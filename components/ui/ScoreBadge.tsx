@@ -1,5 +1,6 @@
 import { cn } from "@/lib/cn";
-import { formatScore, scoreLabel } from "@/lib/format";
+import { scoreLabel } from "@/lib/format";
+import { formatFinalScore as formatScore } from "@/lib/reviews/framework";
 
 interface Props {
   score: number;
@@ -19,8 +20,8 @@ const SIZES = {
 } as const;
 
 /**
- * Reusable review score. Supports half points (e.g. 8,5). The ring is divided
- * into `max` segments and fills proportionally, so 7,5/10 shows 7½ segments.
+ * Ring for a review's final score, always shown with one decimal (e.g. 7,8). The ring is
+ * divided into `max` segments and fills proportionally.
  */
 export function ScoreBadge({ score, max = 10, size = "md", showLabel = false, label, className }: Props) {
   const s = SIZES[size];

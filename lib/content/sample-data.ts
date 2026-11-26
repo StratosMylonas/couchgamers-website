@@ -3,7 +3,8 @@
  *
  * - Every article / review / video / stream here is flagged `isSample: true` and is
  *   rendered with a visible «Δείγμα» badge.
- * - The review score, pros and cons are placeholders, NOT an editorial opinion.
+ * - The review category scores, pros, cons and verdict are illustrative placeholders,
+ *   NOT an editorial opinion.
  * - Video entries link to the official channel pages because the exact video URLs
  *   were not supplied; replace them with the real URLs in Sanity.
  * - `npm run seed` imports this same content into Sanity so it can be edited or
@@ -26,6 +27,8 @@ import type {
   Tag,
   Video,
 } from "@/types/content";
+import type { PillarScoresInput } from "@/lib/reviews/framework";
+import { resolveScoring } from "@/lib/reviews/scoring";
 import { pt } from "./pt";
 
 const img = (src: string, width: number, height: number, alt: string, extra: Partial<ImageData> = {}): ImageData => ({
@@ -257,6 +260,19 @@ export const sampleArticles: Article[] = [
 // Review
 // ---------------------------------------------------------------------------
 
+/**
+ * Illustrative category scores, used only to demonstrate the layout of the review framework.
+ * They are not a CouchGamers review; every page using them shows a sample notice.
+ */
+const SAMPLE_PILLAR_SCORES: PillarScoresInput = {
+  gameplay: { score: 7 },
+  story: { score: 9 },
+  visuals: { score: 8.5 },
+  audio: { score: 9.5 },
+  content: { score: 6.5 },
+  technical: { score: 8 },
+};
+
 export const sampleReviews: Review[] = [
   {
     id: "sample-review-still-wakes-the-deep",
@@ -264,9 +280,9 @@ export const sampleReviews: Review[] = [
     gameTitle: "Still Wakes the Deep",
     headline: "Still Wakes the Deep review: τρόμος σε μια πλατφόρμα της Βόρειας Θάλασσας",
     summary:
-      "Το narrative horror της The Chinese Room μας στέλνει στο 1975, σε μια εξέδρα πετρελαίου που κάτι έχει ξυπνήσει από τον βυθό. [Δείγμα δομής review — η ετυμηγορία θα γραφτεί από την ομάδα.]",
+      "Το narrative horror της The Chinese Room μας στέλνει στο 1975, σε μια εξέδρα πετρελαίου που κάτι έχει ξυπνήσει από τον βυθό. [Δείγμα δομής review: η ετυμηγορία θα γραφτεί από την ομάδα.]",
     image: social("twitch", "still-wakes-the-deep", "Ο Στράτος μπροστά από artwork του Still Wakes the Deep με την εξέδρα πετρελαίου"),
-    score: 8.5,
+    scoring: resolveScoring(SAMPLE_PILLAR_SCORES),
     platforms: ["pc", "ps5", "xbox-series"],
     genres: ["Horror", "Narrative adventure"],
     releaseDate: "2024-06-18",
@@ -276,31 +292,40 @@ export const sampleReviews: Review[] = [
     isSample: true,
     developer: "The Chinese Room",
     publisher: "Secret Mode",
-    reviewedOn: "pc",
-    gallery: [
-      social("twitch", "still-wakes-the-deep", "Thumbnail του livestream Still Wakes the Deep"),
-      social("twitch", "silent-hill-townfall", "Οι CouchGamers σε horror livestream με κόκκινο φωτισμό"),
-    ],
+    reviewedPlatforms: ["pc"],
+    buildVersion: "[Δείγμα] έκδοση που δοκιμάστηκε",
+    reviewDate: "2026-11-01",
+    body: pt([
+      "[Δείγμα] Εδώ μπαίνει η εισαγωγή του review: η κεντρική εντύπωση του παιχνιδιού σε δύο-τρεις προτάσεις, γραμμένη από την ομάδα.",
+      "Το _Still Wakes the Deep_ είναι narrative horror της **The Chinese Room**, του studio πίσω από τα _Dear Esther_ και _Everybody’s Gone to the Rapture_. Κυκλοφόρησε στις 18 Ιουνίου 2024 για PC, PlayStation 5 και Xbox Series X|S.",
+      "Είναι Δεκέμβριος του 1975. Ο Cameron «Caz» McLeary δουλεύει ως ηλεκτρολόγος στην εξέδρα πετρελαίου **Beira D**, στα ανοιχτά της Σκωτίας. Όταν η γεώτρηση χτυπά κάτι που δεν έπρεπε, η εξέδρα αρχίζει να καταρρέει, και κάτι αρχίζει να αλλάζει το πλήρωμα.",
+      ["image", { ...social("twitch", "still-wakes-the-deep", "Thumbnail του livestream Still Wakes the Deep"), caption: "Από το livestream μας στο Twitch." }],
+      ["h2", "Πώς παίζεται"],
+      "Το παιχνίδι παίζεται σε πρώτο πρόσωπο και δεν έχει όπλα: ο παίκτης σκαρφαλώνει, κρύβεται και τρέχει μέσα σε στενούς διαδρόμους και εκτεθειμένα καταστρώματα.",
+      "[Δείγμα] Εδώ η ομάδα γράφει ελεύθερα για το gameplay, την ιστορία, τα γραφικά, τον ήχο, το περιεχόμενο και την τεχνική απόδοση, με τη σειρά και τους υπότιτλους που ταιριάζουν στο παιχνίδι.",
+      ["callout", { tone: "spoiler", title: "Spoilers", text: "[Δείγμα] Ό,τι αποκαλύπτει την πλοκή μπαίνει σε τέτοιο πλαίσιο, με σαφή προειδοποίηση." }],
+      ["h2", "Ατμόσφαιρα"],
+      "[Δείγμα] Περισσότερο κείμενο με φωτογραφίες όπου χρειάζονται.",
+      [
+        "gallery",
+        [
+          social("twitch", "still-wakes-the-deep", "Thumbnail του livestream Still Wakes the Deep"),
+          social("twitch", "silent-hill-townfall", "Οι CouchGamers σε horror livestream με κόκκινο φωτισμό"),
+        ],
+      ],
+    ]),
     pros: [
-      "[Δείγμα] Θετικό σημείο 1 — συμπληρώνεται από τη συντακτική ομάδα",
-      "[Δείγμα] Θετικό σημείο 2 — συμπληρώνεται από τη συντακτική ομάδα",
+      "[Δείγμα] Θετικό σημείο 1, συμπληρώνεται από τη συντακτική ομάδα",
+      "[Δείγμα] Θετικό σημείο 2, συμπληρώνεται από τη συντακτική ομάδα",
     ],
-    cons: ["[Δείγμα] Αρνητικό σημείο — συμπληρώνεται από τη συντακτική ομάδα"],
+    cons: ["[Δείγμα] Αρνητικό σημείο, συμπληρώνεται από τη συντακτική ομάδα"],
     verdict:
-      "[Δείγμα] Εδώ μπαίνει η τελική ετυμηγορία της ομάδας: δύο-τρεις προτάσεις που συνοψίζουν για ποιον είναι το παιχνίδι. Η βαθμολογία 8,5 είναι ενδεικτική τιμή για τον έλεγχο του design και δεν αποτελεί κριτική των CouchGamers.",
+      "[Δείγμα] Εδώ μπαίνει η τελική ετυμηγορία της ομάδας: σύνοψη της εμπειρίας και τα βασικά υπέρ και κατά. Οι βαθμολογίες αυτής της σελίδας είναι ενδεικτικές τιμές για τον έλεγχο του design και δεν αποτελούν κριτική των CouchGamers.",
+    whoShouldPlay: "[Δείγμα] Για ποιον είναι το παιχνίδι.",
     seo: {
       focusKeyword: "Still Wakes the Deep review",
       secondaryKeywords: ["The Chinese Room", "horror game 2024"],
     },
-    body: pt([
-      "Το _Still Wakes the Deep_ είναι το νέο narrative horror της **The Chinese Room**, του studio πίσω από τα _Dear Esther_ και _Everybody’s Gone to the Rapture_. Κυκλοφόρησε στις 18 Ιουνίου 2024 για PC, PlayStation 5 και Xbox Series X|S.",
-      ["h2", "Η υπόθεση"],
-      "Είναι Δεκέμβριος του 1975. Ο Cameron «Caz» McLeary δουλεύει ως ηλεκτρολόγος στην εξέδρα πετρελαίου **Beira D**, στα ανοιχτά της Σκωτίας. Όταν η γεώτρηση χτυπά κάτι που δεν έπρεπε, η εξέδρα αρχίζει να καταρρέει — και κάτι αρχίζει να αλλάζει το πλήρωμα.",
-      ["h2", "Gameplay"],
-      "Το παιχνίδι παίζεται σε πρώτο πρόσωπο και δεν έχει όπλα: ο παίκτης σκαρφαλώνει, κρύβεται και τρέχει μέσα σε στενούς διαδρόμους και εκτεθειμένα καταστρώματα. [Δείγμα — εδώ η ομάδα περιγράφει την εμπειρία της.]",
-      ["h2", "Ατμόσφαιρα και ήχος"],
-      "[Δείγμα — ενότητα για τα γραφικά, τον ήχο και τις ερμηνείες.]",
-    ]),
   },
 ];
 

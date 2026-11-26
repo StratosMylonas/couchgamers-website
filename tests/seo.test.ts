@@ -13,16 +13,27 @@ describe("JSON-LD", () => {
     expect(json).not.toHaveProperty("reviewRating");
   });
 
-  it("emits Review + VideoGame for real reviews, without invented offers", () => {
+  it("emits Review + VideoGame with the calculated score and pros/cons for real reviews, without invented offers", () => {
     const real: Review = { ...sampleReviews[0]!, isSample: false };
+    expect(real.scoring.kind).toBe("framework");
     const json = reviewJsonLd(real);
     expect(json).toMatchObject({
       "@type": "Review",
-      reviewRating: { ratingValue: real.score, bestRating: 10 },
+      reviewRating: { ratingValue: 8, bestRating: 10, worstRating: 0 },
       itemReviewed: { "@type": "VideoGame" },
+      positiveNotes: { "@type": "ItemList", itemListElement: [{ position: 1, name: real.pros[0] }, { position: 2 }] },
+      negativeNotes: { "@type": "ItemList" },
     });
     expect(json.itemReviewed).not.toHaveProperty("offers");
     expect(json.itemReviewed).not.toHaveProperty("aggregateRating");
+  });
+
+  it("keeps the original rating for legacy reviews and emits none while scoring is pending", () => {
+    const base: Review = { ...sampleReviews[0]!, isSample: false };
+    expect(reviewJsonLd({ ...base, scoring: { kind: "legacy", final: 8.5 } })).toMatchObject({ "@type": "Review", reviewRating: { ratingValue: 8.5 } });
+    const pending = reviewJsonLd({ ...base, scoring: { kind: "pending" } });
+    expect(pending["@type"]).toBe("Article");
+    expect(pending).not.toHaveProperty("reviewRating");
   });
 
   it("uses real authors and dates for articles", () => {
