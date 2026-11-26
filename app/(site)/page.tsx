@@ -1,0 +1,258 @@
+import Image from "next/image";
+import Link from "next/link";
+import type { Metadata } from "next";
+import { Hero } from "@/components/home/Hero";
+import { ArticleCard } from "@/components/cards/ArticleCard";
+import { ReviewCard } from "@/components/cards/ReviewCard";
+import { SectionHeading } from "@/components/ui/SectionHeading";
+import { VideoGrid, isPortrait } from "@/components/video/VideoGrid";
+import { ScheduleItem } from "@/components/live/StreamCards";
+import { LiveStatusBadge } from "@/components/ui/Badges";
+import { ScoreBadge } from "@/components/ui/ScoreBadge";
+import type { ReviewSummary } from "@/types/content";
+import { ArrowRightIcon, DownloadIcon, TwitchIcon } from "@/components/icons";
+import { JsonLd } from "@/components/seo/JsonLd";
+import {
+  getArticles,
+  getHomeLead,
+  getHomePage,
+  getPartnershipStats,
+  getSchedule,
+  getSettings,
+  getMediaKit,
+  getAboutPage,
+  isReview,
+} from "@/lib/content";
+import { getTwitchStatus } from "@/lib/twitch";
+import { buildMetadata } from "@/lib/seo/metadata";
+import { webPageJsonLd } from "@/lib/seo/jsonld";
+import { SITE_NAME } from "@/lib/site";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await getSettings();
+  return buildMetadata({
+    title: `${SITE_NAME} — ${settings.tagline}`,
+    description: settings.description,
+    path: "/",
+    absoluteTitle: true,
+  });
+}
+
+export default async function HomePage() {
+  const [home, settings, lead, schedule, stats, mediaKit, about] = await Promise.all([
+    getHomePage(),
+    getSettings(),
+    getHomeLead(),
+    getSchedule(),
+    getPartnershipStats(),
+    getMediaKit(),
+    getAboutPage(),
+  ]);
+  const status = await getTwitchStatus(settings.twitchChannel);
+  const leadIds = lead.map((x) => x.id);
+  const latest = await getArticles({ pageSize: 3, excludeIds: leadIds });
+  const reviews = home.featuredReviews.filter((r) => !leadIds.includes(r.id));
+  const reviewsToShow = reviews.length ? reviews : home.featuredReviews;
+  const landscape = home.featuredVideos.filter((v) => !isPortrait(v)).slice(0, 3);
+  const portrait = home.featuredVideos.filter((v) => isPortrait(v)).slice(0, 5);
+  const [first, ...rest] = lead;
+  const nextStream = schedule.upcoming[0];
+
+  return (
+    <>
+      <Hero home={home} socials={settings.socials} />
+
+      {first ? (
+        <section aria-labelledby="featured-title" className="container-site pt-12 sm:pt-16">
+          <SectionHeading id="featured-title" title="Προτεινόμενα" kicker="Η επιλογή της σύνταξης" />
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            {isReview(first) ? (
+              <ReviewCard review={first} variant="lead" priority headingLevel="h3" />
+            ) : (
+              <ArticleCard article={first} variant="lead" priority />
+            )}
+            {rest.length ? (
+              <ul className="flex flex-col divide-y divide-line">
+                {rest.map((item) => (
+                  <li key={item.id} className="py-5 first:pt-0 last:pb-0">
+                    {isReview(item) ? (
+                      <ReviewSideItem review={item} />
+                    ) : (
+                      <ArticleCard article={item} variant="compact" />
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        </section>
+      ) : null}
+
+      {latest.items.length ? (
+        <section aria-labelledby="latest-title" className="container-site pt-16 sm:pt-20">
+          <SectionHeading id="latest-title" title="Τελευταία άρθρα" href="/articles" linkLabel="Όλα τα άρθρα" />
+          <ul className="grid gap-x-6 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+            {latest.items.map((a) => (
+              <li key={a.id}>
+                <ArticleCard article={a} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {reviewsToShow.length ? (
+        <section aria-labelledby="reviews-title" className="container-site pt-16 sm:pt-20">
+          <SectionHeading id="reviews-title" title="Reviews" kicker="Βαθμολογούμε" href="/reviews" linkLabel="Όλα τα reviews" />
+          {reviewsToShow.length === 1 ? (
+            <ReviewCard review={reviewsToShow[0]!} variant="feature" />
+          ) : (
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-cols-4">
+              {reviewsToShow.map((r) => (
+                <li key={r.id}>
+                  <ReviewCard review={r} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
+
+      {landscape.length || portrait.length ? (
+        <section aria-labelledby="videos-title" className="container-site pt-16 sm:pt-20">
+          <SectionHeading id="videos-title" title="Από τα κανάλια μας" kicker="Videos" href="/videos" linkLabel="Όλα τα videos" />
+          <VideoGrid videos={landscape} layout="landscape" />
+          {portrait.length ? <VideoGrid videos={portrait} layout="portrait" className={landscape.length ? "mt-10" : ""} /> : null}
+        </section>
+      ) : null}
+
+      <section aria-labelledby="live-title" className="container-site pt-16 sm:pt-20">
+        <div className="relative isolate overflow-hidden rounded-lg border border-line bg-surface-1">
+          <Image
+            src="/images/social/twitch/gta-6.jpg"
+            alt=""
+            fill
+            sizes="(min-width: 1280px) 1216px, 100vw"
+            className="-z-10 object-cover object-[70%_30%] opacity-35"
+          />
+          <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-r from-surface-1 via-surface-1/90 to-surface-1/40" />
+          <div className="grid gap-8 p-6 sm:p-10 lg:grid-cols-2 lg:items-center">
+            <div>
+              <div className="flex items-center gap-3">
+                <TwitchIcon className="size-6 text-[#a970ff]" />
+                <LiveStatusBadge state={status.state} />
+              </div>
+              <h2 id="live-title" className="mt-4 text-3xl font-black tracking-tight sm:text-4xl">
+                {status.state === "live" ? "Είμαστε live τώρα." : "Τα livestreams μας στο Twitch"}
+              </h2>
+              <p className="mt-3 max-w-lg text-fg-muted">
+                {status.state === "live" && status.title
+                  ? `${status.title}${status.game ? ` — ${status.game}` : ""}`
+                  : "Co-op, horror, νέες κυκλοφορίες και πολλή κουβέντα με το chat. Κάνε follow για να μαθαίνεις πρώτος πότε ανοίγουμε κάμερα."}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/live" className="btn btn-primary">
+                  {status.state === "live" ? "Δες το stream" : "Πρόγραμμα & player"}
+                  <ArrowRightIcon />
+                </Link>
+                <a href={`https://www.twitch.tv/${settings.twitchChannel}`} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
+                  Follow στο Twitch
+                </a>
+              </div>
+            </div>
+            <div>
+              <p className="mb-3 text-xs font-bold uppercase tracking-[0.14em] text-fg-subtle">Επόμενο stream</p>
+              {nextStream ? (
+                <ul>
+                  <ScheduleItem stream={nextStream} />
+                </ul>
+              ) : (
+                <p className="rounded-md border border-dashed border-line-strong p-5 text-sm text-fg-muted">
+                  Δεν έχει ανακοινωθεί ακόμα το επόμενο stream. Οι ανακοινώσεις γίνονται στο Twitch, στο Instagram και στο Discord μας.
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="about-title" className="container-site pt-16 sm:pt-20">
+        <div className="grid items-center gap-10 lg:grid-cols-2">
+          <div className="grid grid-cols-2 gap-3">
+            {about.creators.slice(0, 2).map((c, i) =>
+              c.image ? (
+                <div key={c.slug} className={i === 1 ? "translate-y-8" : ""}>
+                  <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-surface-2">
+                    <Image src={c.image.src} alt={c.image.alt} fill sizes="(min-width: 1024px) 300px, 45vw" className="object-cover" />
+                  </div>
+                  <p className="mt-2 font-display font-bold">{c.name}</p>
+                </div>
+              ) : null,
+            )}
+          </div>
+          <div>
+            <p className="kicker">Ποιοι είμαστε</p>
+            <h2 id="about-title" className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+              {home.aboutTitle}
+            </h2>
+            <p className="mt-4 text-lg leading-relaxed text-fg-muted">{home.aboutText}</p>
+            <Link href="/about" className="btn btn-secondary mt-6">
+              Γνώρισε την ομάδα <ArrowRightIcon />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="partner-title" className="container-site pt-24">
+        <div className="relative overflow-hidden rounded-lg bg-brand-deep px-6 py-10 sm:px-10 sm:py-14">
+          <div aria-hidden className="absolute -right-24 -top-24 size-80 rounded-full bg-brand/30 blur-3xl" />
+          <div className="relative grid gap-8 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center">
+            <div>
+              <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/70">Για brands & publishers</p>
+              <h2 id="partner-title" className="mt-3 text-3xl font-black tracking-tight sm:text-4xl">
+                {home.partnershipTitle}
+              </h2>
+              <p className="mt-3 max-w-xl text-white/80">{home.partnershipText}</p>
+              <div className="mt-6 flex flex-wrap gap-3">
+                <Link href="/partnerships" className="btn bg-white text-bg hover:bg-chrome">
+                  Συνεργασίες
+                </Link>
+                <a href={mediaKit.url} className="btn border border-white/30 text-white hover:bg-white/10" download>
+                  <DownloadIcon /> Media kit (PDF)
+                </a>
+              </div>
+            </div>
+            {stats ? (
+              <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md bg-white/10">
+                {stats.stats.slice(0, 4).map((s) => (
+                  <div key={s.label} className="bg-brand-deep/90 p-4 sm:p-5">
+                    <dt className="text-xs text-white/70">{s.label}</dt>
+                    <dd className="mt-1 font-display text-2xl font-black sm:text-3xl">{s.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </div>
+        </div>
+      </section>
+
+      <JsonLd data={webPageJsonLd({ path: "/", name: SITE_NAME, description: settings.description })} />
+    </>
+  );
+}
+
+function ReviewSideItem({ review }: { review: ReviewSummary }) {
+  return (
+    <article className="group relative flex items-center gap-4">
+      <div className="min-w-0 flex-1">
+        <span className="kicker text-[0.6875rem]">Review</span>
+        <h3 className="mt-1 text-[0.9375rem] font-bold leading-snug">
+          <Link href={`/reviews/${review.slug}`} className="after:absolute after:inset-0 after:content-['']">
+            <span className="link-underline">{review.headline}</span>
+          </Link>
+        </h3>
+      </div>
+      <ScoreBadge score={review.score} size="sm" />
+    </article>
+  );
+}
