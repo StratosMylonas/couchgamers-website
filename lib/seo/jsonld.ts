@@ -2,6 +2,7 @@ import type { Article, Author, Review, SocialLink, Video } from "@/types/content
 import { DEFAULT_EMAIL, LOGOS, SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
 import { PLATFORM_LABELS } from "@/lib/format";
 import { getEmbed } from "@/lib/embeds";
+import { LOCALE_META, localePath, type Locale } from "@/lib/i18n/config";
 
 type Json = Record<string, unknown>;
 
@@ -26,7 +27,7 @@ export function organizationJsonLd(socials: SocialLink[], email = DEFAULT_EMAIL,
   };
 }
 
-export function websiteJsonLd(description: string): Json {
+export function websiteJsonLd(description: string, locale: Locale = "el"): Json {
   return {
     "@context": "https://schema.org",
     "@type": "WebSite",
@@ -34,12 +35,12 @@ export function websiteJsonLd(description: string): Json {
     url: SITE_URL,
     name: SITE_NAME,
     description,
-    inLanguage: "el-GR",
+    inLanguage: LOCALE_META[locale].intl,
     publisher: { "@id": ORG_ID },
   };
 }
 
-export function webPageJsonLd(opts: { path: string; name: string; description: string; type?: string }): Json {
+export function webPageJsonLd(opts: { path: string; name: string; description: string; type?: string; locale?: Locale }): Json {
   return {
     "@context": "https://schema.org",
     "@type": opts.type ?? "WebPage",
@@ -47,7 +48,7 @@ export function webPageJsonLd(opts: { path: string; name: string; description: s
     url: absoluteUrl(opts.path),
     name: opts.name,
     description: opts.description,
-    inLanguage: "el-GR",
+    inLanguage: LOCALE_META[opts.locale ?? "el"].intl,
     isPartOf: { "@id": WEBSITE_ID },
     publisher: { "@id": ORG_ID },
   };
@@ -85,7 +86,7 @@ export function profilePageJsonLd(author: Author): Json {
 }
 
 export function articleJsonLd(article: Article): Json {
-  const url = absoluteUrl(`/articles/${article.slug}`);
+  const url = absoluteUrl(localePath(article.language, `/articles/${article.slug}`));
   const images = [article.seo.socialImage, article.image].filter(Boolean).map((i) => imageUrl(i!.src));
   return {
     "@context": "https://schema.org",
@@ -100,7 +101,7 @@ export function articleJsonLd(article: Article): Json {
     dateModified: article.updatedAt ?? article.publishedAt,
     author: article.authors.map(personJsonLd),
     publisher: { "@id": ORG_ID },
-    inLanguage: "el-GR",
+    inLanguage: LOCALE_META[article.language].intl,
     ...(article.category ? { articleSection: article.category.title } : {}),
     ...(article.tags.length ? { keywords: article.tags.map((t) => t.title).join(", ") } : {}),
     isPartOf: { "@id": WEBSITE_ID },
@@ -113,7 +114,7 @@ export function articleJsonLd(article: Article): Json {
  * No price/offer data is added because we do not have it.
  */
 export function reviewJsonLd(review: Review): Json {
-  const url = absoluteUrl(`/reviews/${review.slug}`);
+  const url = absoluteUrl(localePath(review.language, `/reviews/${review.slug}`));
   const image = [review.seo.socialImage, review.image, review.cover].filter(Boolean).map((i) => imageUrl(i!.src));
   const base = {
     "@context": "https://schema.org",
@@ -126,7 +127,7 @@ export function reviewJsonLd(review: Review): Json {
     dateModified: review.updatedAt ?? review.publishedAt,
     author: review.authors.map(personJsonLd),
     publisher: { "@id": ORG_ID },
-    inLanguage: "el-GR",
+    inLanguage: LOCALE_META[review.language].intl,
   };
   // Sample reviews have illustrative scores and pending reviews have none: no rating markup.
   if (review.isSample || review.scoring.kind === "pending") return { ...base, "@type": "Article" };

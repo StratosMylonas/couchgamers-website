@@ -15,6 +15,7 @@ import {
   sampleTags,
   sampleVideos,
 } from "./sample-data";
+import { englishLegalPages } from "./sample-data-en";
 import { toArticleSummary, toReviewSummary } from "./summaries";
 import { readingTime } from "@/lib/format";
 import { DEFAULT_SOCIALS } from "@/lib/site";
@@ -74,7 +75,7 @@ export const sampleSource: ContentSource = {
   async mediaKit() {
     return sampleMediaKit;
   },
-  async legalPage(key) {
-    return sampleLegalPages.find((p) => p.slug === key) ?? null;
+  async legalPage(key, language) {
+    return (language === "en" ? englishLegalPages : sampleLegalPages).find((p) => p.slug === key) ?? null;
   },
 };

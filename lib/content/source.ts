@@ -17,6 +17,10 @@ import type {
   Tag,
   Video,
 } from "@/types/content";
+import type { Locale } from "@/lib/i18n/config";
+
+/** A singleton as stored: Greek fields at the top level, optional English copy under `en`. */
+export type WithEnglish<T> = Partial<T> & { en?: Partial<T> };
 
 /** Article summaries carry an extra search hint that never leaves the server. */
 export type ArticleIndexEntry = ArticleSummary & { focusKeyword?: string };
@@ -32,13 +36,13 @@ export interface ContentSource {
   authors(): Promise<Author[]>;
   categories(): Promise<Category[]>;
   tags(): Promise<Tag[]>;
-  siteSettings(): Promise<Partial<SiteSettings> | null>;
+  siteSettings(): Promise<WithEnglish<SiteSettings> | null>;
   socials(): Promise<{ links: SocialLink[]; discordInvite?: string } | null>;
   /** Raw home page; featured lists may be empty (the caller fills in latest content). */
-  homePage(): Promise<(Partial<HomePage> & { featuredMixed?: (ArticleSummary | ReviewSummary)[] }) | null>;
-  aboutPage(): Promise<Partial<AboutPage> | null>;
-  partnershipsPage(): Promise<Partial<PartnershipsPage> | null>;
+  homePage(): Promise<(WithEnglish<HomePage> & { featuredMixed?: (ArticleSummary | ReviewSummary)[] }) | null>;
+  aboutPage(): Promise<WithEnglish<AboutPage> | null>;
+  partnershipsPage(): Promise<WithEnglish<PartnershipsPage> | null>;
   partnershipStats(): Promise<PartnershipStats | null>;
   mediaKit(): Promise<MediaKit | null>;
-  legalPage(key: string): Promise<LegalPage | null>;
+  legalPage(key: string, language: Locale): Promise<LegalPage | null>;
 }

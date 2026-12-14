@@ -5,6 +5,8 @@
  * Pure TypeScript: no React, no server-only imports.
  */
 
+import type { Locale } from "@/lib/i18n/config";
+
 export const PILLAR_KEYS = ["gameplay", "story", "visuals", "audio", "content", "technical"] as const;
 export type PillarKey = (typeof PILLAR_KEYS)[number];
 
@@ -20,6 +22,7 @@ export interface PillarDefinition {
   weight: number;
   /** What the pillar evaluates, regardless of genre. */
   criteria: string[];
+  englishCriteria: string[];
   /** Gameplay and Technical Performance apply to every game and can never be N/A. */
   allowNotApplicable: boolean;
 }
@@ -32,6 +35,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Gameplay",
     weight: 25,
     criteria: ["Χειρισμός και απόκριση", "Μηχανισμοί και gameplay loop", "Μάχη και κίνηση", "Level design", "Δυσκολία", "Πόσο διασκεδαστικό είναι"],
+    englishCriteria: ["Controls and responsiveness", "Mechanics and gameplay loop", "Combat and movement", "Level design", "Difficulty", "Fun factor"],
     allowNotApplicable: false,
   },
   {
@@ -41,6 +45,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Ιστορία",
     weight: 15,
     criteria: ["Αφήγηση", "Χαρακτήρες και διάλογοι", "World-building", "Ατμόσφαιρα", "Ρυθμός", "Συναισθηματικός αντίκτυπος"],
+    englishCriteria: ["Narrative", "Characters and dialogue", "World-building", "Atmosphere", "Pacing", "Emotional impact"],
     allowNotApplicable: true,
   },
   {
@@ -50,6 +55,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Γραφικά",
     weight: 15,
     criteria: ["Γραφικά", "Καλλιτεχνικό ύφος", "Animations", "Περιβάλλοντα", "Εφέ", "Παρουσίαση"],
+    englishCriteria: ["Graphics", "Art style", "Animations", "Environments", "Effects", "Presentation"],
     allowNotApplicable: true,
   },
   {
@@ -59,6 +65,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Ήχος",
     weight: 10,
     criteria: ["Soundtrack", "Sound design", "Voice acting", "Ποιότητα ήχου", "Ατμόσφαιρα"],
+    englishCriteria: ["Soundtrack", "Sound design", "Voice acting", "Audio quality", "Atmosphere"],
     allowNotApplicable: true,
   },
   {
@@ -68,6 +75,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Περιεχόμενο",
     weight: 20,
     criteria: ["Ποικιλία περιεχομένου", "Πρόοδος", "Εξερεύνηση", "Ουσιαστικές δραστηριότητες", "Διάρκεια σε σχέση με τον σχεδιασμό", "Replayability"],
+    englishCriteria: ["Content variety", "Progression", "Exploration", "Meaningful activities", "Length relative to design", "Replayability"],
     allowNotApplicable: true,
   },
   {
@@ -77,6 +85,7 @@ export const PILLARS: readonly PillarDefinition[] = [
     shortTitle: "Τεχνικά",
     weight: 15,
     criteria: ["Βελτιστοποίηση", "Σταθερότητα FPS", "Bugs και glitches", "Χρόνοι φόρτωσης", "Συνολικό φινίρισμα"],
+    englishCriteria: ["Optimisation", "Frame-rate stability", "Bugs and glitches", "Loading times", "Overall polish"],
     allowNotApplicable: false,
   },
 ];
@@ -84,16 +93,31 @@ export const PILLARS: readonly PillarDefinition[] = [
 export const PILLAR_BY_KEY: Record<PillarKey, PillarDefinition> = Object.fromEntries(PILLARS.map((p) => [p.key, p])) as Record<PillarKey, PillarDefinition>;
 
 /** Genre adapts *what* is emphasised inside each pillar, never the pillars or weights. */
-export const GENRE_GUIDANCE: readonly { genre: string; emphasis: string }[] = [
-  { genre: "Horror", emphasis: "Ένταση, μηχανισμοί επιβίωσης, ατμόσφαιρα και ήχος που χτίζει τον φόβο." },
-  { genre: "Racing", emphasis: "Handling, φυσική, πίστες, ποικιλία οχημάτων και αίσθηση ταχύτητας." },
-  { genre: "RPG", emphasis: "Μάχη, πρόοδος του χαρακτήρα, αφήγηση και world-building." },
-  { genre: "Platformer", emphasis: "Κίνηση, level design, ακρίβεια χειρισμού." },
-  { genre: "Multiplayer", emphasis: "Ισορροπία, matchmaking, game modes και σταθερότητα servers." },
+export const GENRE_GUIDANCE: readonly { genre: string; emphasis: string; englishEmphasis: string }[] = [
+  {
+    genre: "Horror",
+    emphasis: "Ένταση, μηχανισμοί επιβίωσης, ατμόσφαιρα και ήχος που χτίζει τον φόβο.",
+    englishEmphasis: "Tension, survival mechanics, atmosphere and sound that builds dread.",
+  },
+  {
+    genre: "Racing",
+    emphasis: "Handling, φυσική, πίστες, ποικιλία οχημάτων και αίσθηση ταχύτητας.",
+    englishEmphasis: "Handling, physics, tracks, vehicle variety and sense of speed.",
+  },
+  { genre: "RPG", emphasis: "Μάχη, πρόοδος του χαρακτήρα, αφήγηση και world-building.", englishEmphasis: "Combat, character progression, narrative and world-building." },
+  { genre: "Platformer", emphasis: "Κίνηση, level design, ακρίβεια χειρισμού.", englishEmphasis: "Movement, level design and precise controls." },
+  {
+    genre: "Multiplayer",
+    emphasis: "Ισορροπία, matchmaking, game modes και σταθερότητα servers.",
+    englishEmphasis: "Balance, matchmaking, game modes and server stability.",
+  },
 ];
 
 export const NOT_APPLICABLE_NOTE =
   "N/A μόνο όταν η κατηγορία πραγματικά δεν υπάρχει στο παιχνίδι (π.χ. ιστορία σε ένα καθαρό puzzle ή racing game χωρίς αφήγηση). Ποτέ για να ανεβάσει ή να ρίξει τη βαθμολογία.";
+
+export const NOT_APPLICABLE_NOTE_EN =
+  "N/A only when the category genuinely doesn’t exist in the game (e.g. story in a pure puzzle game or a racing game with no narrative). Never to push the score up or down.";
 
 export type ReviewSectionKey = "hook" | "game" | PillarKey | "verdict";
 
@@ -239,14 +263,21 @@ export function calculateFinalScore(input: PillarScoresInput | null | undefined)
   return result.status === "complete" ? result.final : null;
 }
 
-/** Final scores (steps of 0.5) always show one decimal (e.g. "8,0", "7,5"), Greek decimal comma. */
-export function formatFinalScore(score: number): string {
-  return score.toFixed(1).replace(".", ",");
+const localDecimal = (text: string, locale: Locale) => (locale === "el" ? text.replace(".", ",") : text);
+
+/** Final scores (steps of 0.5) always show one decimal: "8,0" in Greek, "8.0" in English. */
+export function formatFinalScore(score: number, locale: Locale = "el"): string {
+  return localDecimal(score.toFixed(1), locale);
 }
 
 /** Category scores show halves only when needed ("8", "7,5"). */
-export function formatCategoryScore(score: number): string {
-  return Number.isInteger(score) ? String(score) : score.toFixed(1).replace(".", ",");
+export function formatCategoryScore(score: number, locale: Locale = "el"): string {
+  return Number.isInteger(score) ? String(score) : localDecimal(score.toFixed(1), locale);
+}
+
+export function pillarTitle(key: PillarKey, locale: Locale = "el"): string {
+  const def = PILLAR_BY_KEY[key];
+  return locale === "en" ? def.englishTitle : def.title;
 }
 
 /** Verbal classification of a final score, highest band first. `min` is inclusive. */
@@ -283,6 +314,21 @@ export const VALUE_FOR_MONEY_LABELS = {
   poor: "Χαμηλή",
   "wait-for-sale": "Περίμενε έκπτωση",
 } as const;
+
+export const COPY_SOURCE_LABELS_EN: Record<keyof typeof COPY_SOURCE_LABELS, string> = {
+  purchased: "Bought by us",
+  publisher: "Code from the publisher / developer",
+  subscription: "Subscription service",
+  other: "Other",
+};
+
+export const VALUE_FOR_MONEY_LABELS_EN: Record<keyof typeof VALUE_FOR_MONEY_LABELS, string> = {
+  excellent: "Excellent",
+  good: "Good",
+  fair: "Fair",
+  poor: "Poor",
+  "wait-for-sale": "Wait for a sale",
+};
 
 /** GROQ filter: reviews where some pillar has neither a score nor a permitted N/A. */
 export const NEEDS_SCORING_FILTER = `_type == "review" && (${PILLARS.map((p) =>

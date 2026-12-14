@@ -12,7 +12,7 @@ import { chromium } from "playwright-core";
 import { existsSync, mkdirSync } from "node:fs";
 
 const BASE_URL = process.env.BASE_URL ?? "http://localhost:3000";
-const ROUTES = (process.env.ROUTES ?? "/,/articles,/articles/apo-ta-steam-machines-sto-steam-deck,/reviews,/reviews/still-wakes-the-deep-review,/reviews/methodology,/videos,/live,/about,/partnerships,/contact,/privacy-policy,/authors/stratos,/does-not-exist")
+const ROUTES = (process.env.ROUTES ?? "/,/articles,/articles/apo-ta-steam-machines-sto-steam-deck,/reviews,/reviews/still-wakes-the-deep-review,/reviews/methodology,/videos,/live,/about,/partnerships,/contact,/privacy-policy,/authors/stratos,/does-not-exist,/en,/en/about,/en/partnerships,/en/contact,/en/reviews/methodology,/en/privacy-policy,/en/does-not-exist")
   .split(",")
   .filter(Boolean);
 const VIEWPORTS = [
@@ -56,7 +56,8 @@ for (const vp of VIEWPORTS) {
   for (const route of ROUTES) {
     consoleErrors.length = 0;
     const res = await page.goto(BASE_URL + route, { waitUntil: "networkidle", timeout: 120_000 });
-    const report = await page.evaluate(() => {
+    const expectedLang = route === "/en" || route.startsWith("/en/") ? "en" : "el";
+    const report = await page.evaluate((expectedLang) => {
       const issues = [];
       const doc = document.documentElement;
       if (doc.scrollWidth > window.innerWidth + 1) {
@@ -84,11 +85,11 @@ for (const vp of VIEWPORTS) {
       const ids = [...document.querySelectorAll("[id]")].map((el) => el.id);
       const dupes = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
       if (dupes.length) issues.push(`duplicate ids: ${dupes.join(", ")}`);
-      if (document.documentElement.lang !== "el") issues.push(`html lang is "${document.documentElement.lang}"`);
+      if (document.documentElement.lang !== expectedLang) issues.push(`html lang is "${document.documentElement.lang}"`);
       return issues;
-    });
+    }, expectedLang);
 
-    const relevantErrors = consoleErrors.filter((e) => !/404 \(Not Found\)/.test(e) || route !== "/does-not-exist");
+    const relevantErrors = consoleErrors.filter((e) => !/404 \(Not Found\)/.test(e) || !route.endsWith("/does-not-exist"));
     const file = `screenshots/${vp.name}${route === "/" ? "-home" : route.replaceAll("/", "-")}.png`;
     // Lazy images only load near the viewport, so scroll through the page before the full-page capture.
     await page.evaluate(async () => {

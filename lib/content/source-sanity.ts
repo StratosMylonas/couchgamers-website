@@ -18,6 +18,7 @@ import { sanityFetch } from "@/sanity/lib/fetch";
 import * as Q from "@/sanity/lib/queries";
 import { readingTimeFromWords } from "@/lib/format";
 import { resolveScoring } from "@/lib/reviews/scoring";
+import type { Locale } from "@/lib/i18n/config";
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw GROQ results are validated by the mappers below */
 type Raw = Record<string, any> | null | undefined;
@@ -51,6 +52,7 @@ export function mapAuthor(raw: Raw): Author | null {
     bio: Array.isArray(raw.bio) ? raw.bio : undefined,
     image: mapImage(raw.image),
     socials: mapSocials(raw.socials),
+    en: raw.en ? { name: raw.en.name ?? undefined, role: raw.en.role ?? undefined, shortBio: raw.en.shortBio ?? undefined } : undefined,
   };
 }
 
@@ -86,6 +88,7 @@ export function mapArticleSummary(raw: Raw): ArticleIndexEntry | null {
     readingTime: readingTimeFromWords(raw.wordCount ?? 0),
     featured: Boolean(raw.featured),
     isSample: Boolean(raw.isSample),
+    language: toLocale(raw.language),
     focusKeyword: raw.focusKeyword ?? undefined,
   };
 }
@@ -109,6 +112,7 @@ export function mapReviewSummary(raw: Raw): ReviewSummary | null {
     authors: mapAuthors(raw.authors),
     featured: Boolean(raw.featured),
     isSample: Boolean(raw.isSample),
+    language: toLocale(raw.language),
   };
 }
 
@@ -146,6 +150,13 @@ function mapLivestream(raw: Raw): Livestream | null {
 }
 
 const notNull = <T,>(x: T | null): x is T => x !== null;
+
+const toLocale = (value: unknown): Locale => (value === "en" ? "en" : "el");
+
+/** Undefined for missing or empty arrays, so English defaults apply instead of an empty section. */
+const nonEmpty = <T,>(value: T[] | null | undefined): T[] | undefined => (Array.isArray(value) && value.length ? value : undefined);
+
+const mapAnnouncement = (raw: Raw) => (raw?.text ? { text: raw.text as string, href: (raw.href as string | undefined) ?? undefined } : undefined);
 
 export const sanitySource: ContentSource = {
   kind: "sanity",
@@ -220,7 +231,10 @@ export const sanitySource: ContentSource = {
       contactEmail: raw.contactEmail ?? undefined,
       businessEmail: raw.businessEmail ?? undefined,
       twitchChannel: raw.twitchChannel ?? undefined,
-      announcement: raw.announcement?.text ? { text: raw.announcement.text, href: raw.announcement.href ?? undefined } : undefined,
+      announcement: mapAnnouncement(raw.announcement),
+      en: raw.en
+        ? { tagline: raw.en.tagline ?? undefined, description: raw.en.description ?? undefined, announcement: mapAnnouncement(raw.en.announcement) }
+        : undefined,
     };
   },
   async socials() {
@@ -248,6 +262,19 @@ export const sanitySource: ContentSource = {
       featuredMixed: mixed,
       featuredReviews: (raw.featuredReviews ?? []).map(mapReviewSummary).filter(notNull),
       featuredVideos: (raw.featuredVideos ?? []).map(mapVideo).filter(notNull),
+      en: raw.en
+        ? {
+            heroKicker: raw.en.heroKicker ?? undefined,
+            heroTitle: raw.en.heroTitle ?? undefined,
+            heroText: raw.en.heroText ?? undefined,
+            primaryCta: raw.en.primaryCta?.label ? raw.en.primaryCta : undefined,
+            secondaryCta: raw.en.secondaryCta?.label ? raw.en.secondaryCta : undefined,
+            aboutTitle: raw.en.aboutTitle ?? undefined,
+            aboutText: raw.en.aboutText ?? undefined,
+            partnershipTitle: raw.en.partnershipTitle ?? undefined,
+            partnershipText: raw.en.partnershipText ?? undefined,
+          }
+        : undefined,
     };
   },
   async aboutPage() {
@@ -263,6 +290,16 @@ export const sanitySource: ContentSource = {
       contentCategories: raw.contentCategories ?? [],
       achievements: raw.achievements ?? [],
       gallery: (raw.gallery ?? []).map(mapImage).filter(Boolean),
+      en: raw.en
+        ? {
+            title: raw.en.title ?? undefined,
+            intro: raw.en.intro ?? undefined,
+            story: Array.isArray(raw.en.story) ? raw.en.story : undefined,
+            philosophy: nonEmpty(raw.en.philosophy),
+            contentCategories: nonEmpty(raw.en.contentCategories),
+            achievements: nonEmpty(raw.en.achievements),
+          }
+        : undefined,
     };
   },
   async partnershipsPage() {
@@ -279,6 +316,17 @@ export const sanitySource: ContentSource = {
       campaigns: (raw.campaigns ?? []).map((c: Raw) => ({ ...c, image: mapImage(c?.image) })),
       showRates: Boolean(raw.showRates),
       ratesNote: raw.ratesNote ?? undefined,
+      en: raw.en
+        ? {
+            title: raw.en.title ?? undefined,
+            intro: raw.en.intro ?? undefined,
+            audienceSummary: raw.en.audienceSummary ?? undefined,
+            audience: nonEmpty(raw.en.audience),
+            capabilities: nonEmpty(raw.en.capabilities),
+            formats: nonEmpty(raw.en.formats),
+            ratesNote: raw.en.ratesNote ?? undefined,
+          }
+        : undefined,
     };
   },
   async partnershipStats() {
@@ -293,8 +341,8 @@ export const sanitySource: ContentSource = {
     const url = `${raw.url}?dl=${encodeURIComponent(raw.fileName ?? "couchgamers-media-kit.pdf")}`;
     return { url, fileName: raw.fileName ?? undefined, sizeBytes: raw.sizeBytes ?? undefined, updatedAt: raw.updatedAt ?? undefined };
   },
-  async legalPage(key) {
-    const raw = await sanityFetch<Raw>({ query: Q.LEGAL_PAGE_QUERY, params: { key }, tags: ["legalPage"] });
+  async legalPage(key, language) {
+    const raw = await sanityFetch<Raw>({ query: Q.LEGAL_PAGE_QUERY, params: { key, language }, tags: ["legalPage"] });
     if (!raw?.title) return null;
     return {
       slug: key,

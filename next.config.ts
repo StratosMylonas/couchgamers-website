@@ -39,6 +39,8 @@ const nextConfig: NextConfig = {
   turbopack: { root: process.cwd() },
   reactStrictMode: true,
   poweredByHeader: false,
+  // Greek and English have separate root layouts, so there is no single layout for a global 404.
+  experimental: { globalNotFound: true },
   images: {
     formats: ["image/avif", "image/webp"],
     remotePatterns: [

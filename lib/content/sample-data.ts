@@ -134,6 +134,7 @@ export const sampleArticles: Article[] = [
     readingTime: 4,
     featured: true,
     isSample: true,
+    language: "el",
     seo: {
       focusKeyword: "ιστορία Steam Machine",
       secondaryKeywords: ["Steam Deck", "SteamOS", "Valve hardware"],
@@ -181,6 +182,7 @@ export const sampleArticles: Article[] = [
     readingTime: 4,
     featured: false,
     isSample: true,
+    language: "el",
     seo: {
       focusKeyword: "φυσικά ή ψηφιακά παιχνίδια",
       secondaryKeywords: ["ψηφιακές αγορές games", "game key cards", "ιδιοκτησία παιχνιδιών"],
@@ -233,6 +235,7 @@ export const sampleArticles: Article[] = [
     readingTime: 3,
     featured: false,
     isSample: true,
+    language: "el",
     seo: {
       focusKeyword: "Colin McRae Rally ιστορία",
       secondaryKeywords: ["Codemasters", "rally games", "PlayStation 1"],
@@ -290,6 +293,7 @@ export const sampleReviews: Review[] = [
     authors: [stratos, karmelina],
     featured: true,
     isSample: true,
+    language: "el",
     developer: "The Chinese Room",
     publisher: "Secret Mode",
     reviewedPlatforms: ["pc"],

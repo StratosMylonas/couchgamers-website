@@ -1,5 +1,6 @@
 import { getAllArticles, getAllReviews, getSettings } from "@/lib/content";
 import { SITE_NAME, SITE_URL, absoluteUrl } from "@/lib/site";
+import { localePath } from "@/lib/i18n/config";
 
 export const revalidate = 900;
 
@@ -10,7 +11,7 @@ export async function GET() {
   const items = [
     ...articles.map((a) => ({
       title: a.title,
-      url: absoluteUrl(`/articles/${a.slug}`),
+      url: absoluteUrl(localePath(a.language, `/articles/${a.slug}`)),
       description: a.excerpt,
       date: a.publishedAt,
       category: a.category?.title,
@@ -18,7 +19,7 @@ export async function GET() {
     })),
     ...reviews.map((r) => ({
       title: r.headline,
-      url: absoluteUrl(`/reviews/${r.slug}`),
+      url: absoluteUrl(localePath(r.language, `/reviews/${r.slug}`)),
       description: r.summary,
       date: r.publishedAt,
       category: "Reviews",

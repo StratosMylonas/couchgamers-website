@@ -4,6 +4,7 @@ import { CmsImage } from "@/components/ui/CmsImage";
 import { SampleBadge } from "@/components/ui/Badges";
 import { formatShortDate, readingTimeLabel } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { localePath, type Locale } from "@/lib/i18n/config";
 
 type Variant = "lead" | "standard" | "compact" | "row";
 
@@ -13,23 +14,24 @@ interface Props {
   priority?: boolean;
   headingLevel?: "h2" | "h3";
   className?: string;
+  locale?: Locale;
 }
 
-function Meta({ article, className }: { article: ArticleSummary; className?: string }) {
+function Meta({ article, className, locale }: { article: ArticleSummary; className?: string; locale: Locale }) {
   const authors = article.authors.map((a) => a.name).join(" & ");
   return (
     <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle", className)}>
       {authors ? <span className="font-semibold text-fg-muted">{authors}</span> : null}
       {authors ? <span aria-hidden>·</span> : null}
-      <time dateTime={article.publishedAt}>{formatShortDate(article.publishedAt)}</time>
+      <time dateTime={article.publishedAt}>{formatShortDate(article.publishedAt, locale)}</time>
       <span aria-hidden>·</span>
-      <span>{readingTimeLabel(article.readingTime)}</span>
+      <span>{readingTimeLabel(article.readingTime, locale)}</span>
     </p>
   );
 }
 
-export function ArticleCard({ article, variant = "standard", priority, headingLevel: H = "h3", className }: Props) {
-  const href = `/articles/${article.slug}`;
+export function ArticleCard({ article, variant = "standard", priority, headingLevel: H = "h3", className, locale = "el" }: Props) {
+  const href = localePath(article.language, `/articles/${article.slug}`);
 
   if (variant === "lead") {
     return (
@@ -48,7 +50,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
         <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8">
           <div className="mb-3 flex items-center gap-2">
             {article.category ? <span className="kicker">{article.category.title}</span> : null}
-            {article.isSample ? <SampleBadge /> : null}
+            {article.isSample ? <SampleBadge locale={locale} /> : null}
           </div>
           <H className="max-w-3xl text-2xl font-black leading-[1.12] tracking-tight text-fg sm:text-4xl">
             <Link href={href} className="after:absolute after:inset-0 after:content-['']">
@@ -56,7 +58,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
             </Link>
           </H>
           <p className="mt-3 hidden max-w-2xl text-fg-muted sm:line-clamp-2">{article.excerpt}</p>
-          <Meta article={article} className="mt-4" />
+          <Meta article={article} locale={locale} className="mt-4" />
         </div>
       </article>
     );
@@ -71,7 +73,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
         <div className="min-w-0">
           <div className="mb-1.5 flex items-center gap-2">
             {article.category ? <span className="kicker">{article.category.title}</span> : null}
-            {article.isSample ? <SampleBadge /> : null}
+            {article.isSample ? <SampleBadge locale={locale} /> : null}
           </div>
           <H className="text-base font-extrabold leading-snug text-fg sm:text-xl">
             <Link href={href} className="after:absolute after:inset-0 after:content-['']">
@@ -79,7 +81,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
             </Link>
           </H>
           <p className="mt-2 hidden text-sm text-fg-muted sm:line-clamp-2">{article.excerpt}</p>
-          <Meta article={article} className="mt-2" />
+          <Meta article={article} locale={locale} className="mt-2" />
         </div>
       </article>
     );
@@ -96,7 +98,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
             </Link>
           </H>
           <time dateTime={article.publishedAt} className="mt-1.5 block text-xs text-fg-subtle">
-            {formatShortDate(article.publishedAt)}
+            {formatShortDate(article.publishedAt, locale)}
           </time>
         </div>
         <div className="relative aspect-square w-20 shrink-0 overflow-hidden rounded-sm bg-surface-2">
@@ -117,7 +119,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
             className="transition-transform duration-500 ease-out group-hover:scale-[1.03]"
           />
         ) : null}
-        {article.isSample ? <SampleBadge className="absolute left-3 top-3 bg-bg/80" /> : null}
+        {article.isSample ? <SampleBadge locale={locale} className="absolute left-3 top-3 bg-bg/80" /> : null}
       </div>
       <div className="mt-4 flex flex-1 flex-col">
         {article.category ? <span className="kicker">{article.category.title}</span> : null}
@@ -127,7 +129,7 @@ export function ArticleCard({ article, variant = "standard", priority, headingLe
           </Link>
         </H>
         <p className="mt-2 line-clamp-3 text-[0.9375rem] leading-relaxed text-fg-muted">{article.excerpt}</p>
-        <Meta article={article} className="mt-auto pt-4" />
+        <Meta article={article} locale={locale} className="mt-auto pt-4" />
       </div>
     </article>
   );

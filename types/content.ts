@@ -1,5 +1,6 @@
 import type { PortableTextBlock } from "@portabletext/react";
 import type { COPY_SOURCE_LABELS, PillarScore, VALUE_FOR_MONEY_LABELS } from "@/lib/reviews/framework";
+import type { Locale } from "@/lib/i18n/config";
 
 export type RichText = PortableTextBlock[];
 
@@ -41,6 +42,8 @@ export interface Author {
   bio?: RichText;
   image?: ImageData;
   socials?: SocialLink[];
+  /** Optional English name, role and bio for /en pages. */
+  en?: { name?: string; role?: string; shortBio?: string };
 }
 
 export interface Category {
@@ -69,6 +72,8 @@ export interface ArticleSummary {
   readingTime: number;
   featured: boolean;
   isSample?: boolean;
+  /** Greek content lives at the root URLs, English content under /en. */
+  language: Locale;
 }
 
 export interface Article extends ArticleSummary {
@@ -116,6 +121,7 @@ export interface ReviewSummary {
   authors: Author[];
   featured: boolean;
   isSample?: boolean;
+  language: Locale;
 }
 
 export type CopySource = keyof typeof COPY_SOURCE_LABELS;
@@ -227,6 +233,8 @@ export interface Stat {
   value: string;
   platform?: SocialPlatform;
   note?: string;
+  labelEn?: string;
+  noteEn?: string;
 }
 
 export interface PartnershipsPage {

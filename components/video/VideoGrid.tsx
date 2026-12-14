@@ -3,6 +3,7 @@ import { getEmbed } from "@/lib/embeds";
 import { formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
 import { VideoCard } from "./VideoCard";
+import type { Locale } from "@/lib/i18n/config";
 
 export function isPortrait(video: Video): boolean {
   const embed = getEmbed(video.url);
@@ -16,9 +17,10 @@ interface Props {
   layout: "landscape" | "portrait";
   className?: string;
   headingLevel?: "h2" | "h3";
+  locale?: Locale;
 }
 
-export function VideoGrid({ videos, layout, className, headingLevel }: Props) {
+export function VideoGrid({ videos, layout, className, headingLevel, locale = "el" }: Props) {
   if (!videos.length) return null;
   return (
     <ul
@@ -34,9 +36,10 @@ export function VideoGrid({ videos, layout, className, headingLevel }: Props) {
             video={video}
             embed={getEmbed(video.url)}
             aspect={layout === "landscape" ? "16/9" : "9/16"}
-            dateLabel={video.publishedAt ? formatShortDate(video.publishedAt) : undefined}
+            dateLabel={video.publishedAt ? formatShortDate(video.publishedAt, locale) : undefined}
             sizes={layout === "landscape" ? "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw" : "(min-width: 1280px) 240px, (min-width: 640px) 33vw, 50vw"}
             headingLevel={headingLevel}
+            locale={locale}
           />
         </li>
       ))}

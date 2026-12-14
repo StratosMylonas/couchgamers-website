@@ -6,6 +6,7 @@ import { ClickToLoadEmbed } from "@/components/video/ClickToLoadEmbed";
 import { getEmbed } from "@/lib/embeds";
 import { slugify } from "@/lib/slugify";
 import { cn } from "@/lib/cn";
+import { LOCALES, localePath, type Locale } from "@/lib/i18n/config";
 
 function textOf(children: unknown): string {
   if (typeof children === "string") return children;
@@ -35,7 +36,7 @@ function Figure({ image, wide }: { image: ImageData; wide?: boolean }) {
 
 const isImage = (v: unknown): v is ImageData => Boolean(v && typeof v === "object" && "src" in v && "width" in v);
 
-const components: PortableTextComponents = {
+const buildComponents = (locale: Locale): PortableTextComponents => ({
   block: {
     h2: ({ children }) => <h2 id={slugify(textOf(children), 60)}>{children}</h2>,
     h3: ({ children }) => <h3 id={slugify(textOf(children), 60)}>{children}</h3>,
@@ -57,7 +58,7 @@ const components: PortableTextComponents = {
     internalLink: ({ value, children }) => {
       if (!value?.slug) return <>{children}</>;
       const base = value.refType === "review" ? "/reviews" : "/articles";
-      return <Link href={`${base}/${value.slug}`}>{children}</Link>;
+      return <Link href={localePath(value.language === "en" ? "en" : "el", `${base}/${value.slug}`)}>{children}</Link>;
     },
   },
   types: {
@@ -68,14 +69,14 @@ const components: PortableTextComponents = {
         return value?.url ? (
           <p>
             <a href={value.url} target="_blank" rel="noopener noreferrer">
-              {value.caption || "Δες το video"}
+              {value.caption || (locale === "en" ? "Watch the video" : "Δες το video")}
             </a>
           </p>
         ) : null;
       }
       return (
         <figure className="prose-wide">
-          <ClickToLoadEmbed embed={embed} title={value.caption || "Video"} url={value.url} />
+          <ClickToLoadEmbed embed={embed} title={value.caption || "Video"} url={value.url} locale={locale} />
           {value.caption ? <figcaption>{value.caption}</figcaption> : null}
         </figure>
       );
@@ -122,12 +123,14 @@ const components: PortableTextComponents = {
       );
     },
   },
-};
+});
 
-export function RichText({ value, className }: { value: RichTextValue; className?: string }) {
+const COMPONENTS = Object.fromEntries(LOCALES.map((l) => [l, buildComponents(l)])) as Record<Locale, PortableTextComponents>;
+
+export function RichText({ value, className, locale = "el" }: { value: RichTextValue; className?: string; locale?: Locale }) {
   return (
     <div className={cn("prose-cg", className)}>
-      <PortableText value={value} components={components} />
+      <PortableText value={value} components={COMPONENTS[locale]} />
     </div>
   );
 }

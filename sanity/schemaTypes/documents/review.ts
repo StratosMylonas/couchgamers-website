@@ -6,7 +6,7 @@ import { COPY_SOURCE_LABELS, PILLARS, VALUE_FOR_MONEY_LABELS, formatFinalScore, 
 import { resolveScoring } from "@/lib/reviews/scoring";
 import { ReviewScoreInput } from "../../components/ReviewScoreInput";
 import { pillarField } from "../objects/reviewPillar";
-import { PLATFORM_OPTIONS, SAMPLE_FIELD_DESCRIPTION } from "../constants";
+import { PLATFORM_OPTIONS, SAMPLE_FIELD_DESCRIPTION, languageField } from "../constants";
 
 const hasContent = (value: unknown) => Array.isArray(value) && value.length > 0;
 
@@ -206,6 +206,7 @@ export const review = defineType({
     }),
     defineField({ name: "updatedAt", title: "Ημερομηνία ενημέρωσης", type: "datetime", group: "meta" }),
     defineField({ name: "featured", title: "Προβεβλημένο", type: "boolean", group: "meta", initialValue: false }),
+    languageField("meta"),
     defineField({ name: "isSample", title: "Περιεχόμενο δείγματος", type: "boolean", group: "meta", initialValue: false, description: SAMPLE_FIELD_DESCRIPTION }),
     defineField({ name: "seo", title: "SEO", type: "seo", group: "seo" }),
   ],
@@ -216,6 +217,7 @@ export const review = defineType({
       media: "cover",
       fallback: "mainImage",
       sample: "isSample",
+      language: "language",
       legacy: "score",
       ...Object.fromEntries(PILLARS.flatMap((p) => [[`${p.key}Score`, `pillars.${p.key}.score`], [`${p.key}Na`, `pillars.${p.key}.notApplicable`]])),
     },
@@ -232,7 +234,7 @@ export const review = defineType({
             : "Χρειάζεται βαθμολόγηση";
       const title = (selection.title as string | undefined) ?? "Χωρίς τίτλο";
       return {
-        title: `${selection.sample ? "[ΔΕΙΓΜΑ] " : ""}${title}`,
+        title: `${selection.sample ? "[ΔΕΙΓΜΑ] " : ""}${selection.language === "en" ? "[EN] " : ""}${title}`,
         subtitle,
         media: (selection.media ?? selection.fallback) as never,
       };

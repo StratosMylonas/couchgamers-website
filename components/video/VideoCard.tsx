@@ -9,6 +9,20 @@ import { ExternalIcon, PlayIcon, SOCIAL_ICONS } from "@/components/icons";
 import { SampleBadge } from "@/components/ui/Badges";
 import { EmbedFrame } from "./EmbedFrame";
 import { cn } from "@/lib/cn";
+import type { Locale } from "@/lib/i18n/config";
+
+const COPY = {
+  el: {
+    play: (title: string) => `Αναπαραγωγή: ${title}`,
+    open: (title: string, platform: string) => `${title} — άνοιγμα στο ${platform} (νέα καρτέλα)`,
+    watchOn: (title: string, platform: string) => `Δες το «${title}» στο ${platform} (νέα καρτέλα)`,
+  },
+  en: {
+    play: (title: string) => `Play: ${title}`,
+    open: (title: string, platform: string) => `${title} — open on ${platform} (new tab)`,
+    watchOn: (title: string, platform: string) => `Watch “${title}” on ${platform} (new tab)`,
+  },
+};
 
 interface Props {
   video: Video;
@@ -19,6 +33,7 @@ interface Props {
   sizes?: string;
   className?: string;
   headingLevel?: "h2" | "h3";
+  locale?: Locale;
 }
 
 function Thumb({ image, fallback, title, sizes }: { image?: ImageData; fallback?: string; title: string; sizes: string }) {
@@ -30,7 +45,8 @@ function Thumb({ image, fallback, title, sizes }: { image?: ImageData; fallback?
   return <div className="absolute inset-0 bg-gradient-to-br from-surface-3 to-brand-deep" />;
 }
 
-export function VideoCard({ video, embed, aspect, dateLabel, sizes = "(min-width: 1024px) 25vw, 50vw", className, headingLevel: H = "h3" }: Props) {
+export function VideoCard({ video, embed, aspect, dateLabel, sizes = "(min-width: 1024px) 25vw, 50vw", className, headingLevel: H = "h3", locale = "el" }: Props) {
+  const t = COPY[locale];
   const [playing, setPlaying] = useState(false);
   const ratio = aspect ?? embed?.aspect ?? (video.platform === "youtube" || video.platform === "twitch" ? "16/9" : "9/16");
   const Icon = SOCIAL_ICONS[video.platform];
@@ -49,13 +65,13 @@ export function VideoCard({ video, embed, aspect, dateLabel, sizes = "(min-width
               <Icon className="size-3.5" />
               {platform}
             </span>
-            {video.isSample ? <SampleBadge className="absolute right-3 top-3 bg-bg/80" /> : null}
+            {video.isSample ? <SampleBadge className="absolute right-3 top-3 bg-bg/80" locale={locale} /> : null}
             {embed ? (
               <button
                 type="button"
                 onClick={() => setPlaying(true)}
                 className="absolute inset-0 grid place-items-center"
-                aria-label={`Αναπαραγωγή: ${video.title}`}
+                aria-label={t.play(video.title)}
               >
                 <span className="grid size-14 place-items-center rounded-full bg-brand-strong text-white shadow-pop transition-transform group-hover:scale-110">
                   <PlayIcon className="ml-0.5 size-6" />
@@ -67,7 +83,7 @@ export function VideoCard({ video, embed, aspect, dateLabel, sizes = "(min-width
                 target="_blank"
                 rel="noopener noreferrer"
                 className="absolute inset-0 grid place-items-center"
-                aria-label={`${video.title} — άνοιγμα στο ${platform} (νέα καρτέλα)`}
+                aria-label={t.open(video.title, platform)}
               >
                 <span className="grid size-14 place-items-center rounded-full bg-bg/70 text-white ring-1 ring-white/20 backdrop-blur transition-transform group-hover:scale-110">
                   <PlayIcon className="ml-0.5 size-6" />
@@ -89,7 +105,7 @@ export function VideoCard({ video, embed, aspect, dateLabel, sizes = "(min-width
           target="_blank"
           rel="noopener noreferrer"
           className="inline-flex size-9 shrink-0 items-center justify-center rounded-sm text-fg-subtle transition-colors hover:bg-surface-2 hover:text-fg"
-          aria-label={`Δες το «${video.title}» στο ${platform} (νέα καρτέλα)`}
+          aria-label={t.watchOn(video.title, platform)}
         >
           <ExternalIcon className="size-4" />
         </a>

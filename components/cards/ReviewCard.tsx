@@ -5,6 +5,7 @@ import { ReviewScoreBadge } from "@/components/reviews/ReviewScoreBadge";
 import { SampleBadge } from "@/components/ui/Badges";
 import { PLATFORM_SHORT, formatShortDate } from "@/lib/format";
 import { cn } from "@/lib/cn";
+import { getDictionary, localePath, type Locale } from "@/lib/i18n";
 
 interface Props {
   review: ReviewSummary;
@@ -12,6 +13,7 @@ interface Props {
   priority?: boolean;
   headingLevel?: "h2" | "h3";
   className?: string;
+  locale?: Locale;
 }
 
 function Cover({ review, sizes }: { review: ReviewSummary; sizes: string }) {
@@ -24,8 +26,9 @@ function Cover({ review, sizes }: { review: ReviewSummary; sizes: string }) {
   );
 }
 
-export function ReviewCard({ review, variant = "standard", priority, headingLevel: H = "h3", className }: Props) {
-  const href = `/reviews/${review.slug}`;
+export function ReviewCard({ review, variant = "standard", priority, headingLevel: H = "h3", className, locale = "el" }: Props) {
+  const href = localePath(review.language, `/reviews/${review.slug}`);
+  const t = getDictionary(locale);
 
   if (variant === "lead") {
     return (
@@ -37,8 +40,8 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
         <div className="absolute inset-x-0 bottom-0 flex items-end gap-5 p-5 sm:p-8">
           <div className="min-w-0 flex-1">
             <div className="mb-3 flex items-center gap-2">
-              <span className="kicker">Review</span>
-              {review.isSample ? <SampleBadge /> : null}
+              <span className="kicker">{t.common.review}</span>
+              {review.isSample ? <SampleBadge locale={locale} /> : null}
             </div>
             <H className="text-2xl font-black leading-[1.12] tracking-tight text-fg sm:text-4xl">
               <Link href={href} className="after:absolute after:inset-0 after:content-['']">
@@ -47,7 +50,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
             </H>
             <p className="mt-3 hidden max-w-2xl text-fg-muted sm:line-clamp-2">{review.summary}</p>
           </div>
-          <ReviewScoreBadge scoring={review.scoring} size="md" className="shrink-0" />
+          <ReviewScoreBadge scoring={review.scoring} size="md" className="shrink-0" locale={locale} />
         </div>
       </article>
     );
@@ -61,8 +64,8 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
         </div>
         <div className="flex flex-col p-6 sm:p-8">
           <div className="flex items-center gap-2">
-            <span className="kicker">Προτεινόμενο review</span>
-            {review.isSample ? <SampleBadge /> : null}
+            <span className="kicker">{t.common.featuredReview}</span>
+            {review.isSample ? <SampleBadge locale={locale} /> : null}
           </div>
           <H className="mt-3 text-2xl font-black leading-tight text-fg sm:text-3xl">
             <Link href={href} className="after:absolute after:inset-0 after:content-['']">
@@ -71,7 +74,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
           </H>
           <p className="mt-3 line-clamp-4 text-fg-muted">{review.summary}</p>
           <div className="mt-auto flex items-center justify-between gap-4 pt-6">
-            <ReviewScoreBadge scoring={review.scoring} size="md" showLabel label={review.isSample ? "Ενδεικτική" : undefined} />
+            <ReviewScoreBadge scoring={review.scoring} size="md" showLabel label={review.isSample ? t.score.illustrative : undefined} locale={locale} />
             <ul className="flex flex-wrap justify-end gap-1.5">
               {review.platforms.slice(0, 4).map((p) => (
                 <li key={p} className="tag">
@@ -92,8 +95,8 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
           <Cover review={review} sizes="(min-width: 1024px) 280px, (min-width: 640px) 33vw, 50vw" />
         </div>
         <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-bg/90 to-transparent" aria-hidden />
-        <ReviewScoreBadge scoring={review.scoring} size="sm" className="absolute bottom-3 right-3" />
-        {review.isSample ? <SampleBadge className="absolute left-3 top-3 bg-bg/80" /> : null}
+        <ReviewScoreBadge scoring={review.scoring} size="sm" className="absolute bottom-3 right-3" locale={locale} />
+        {review.isSample ? <SampleBadge locale={locale} className="absolute left-3 top-3 bg-bg/80" /> : null}
       </div>
       <div className="mt-3">
         <p className="text-xs font-semibold text-fg-subtle">
@@ -106,7 +109,7 @@ export function ReviewCard({ review, variant = "standard", priority, headingLeve
         </H>
         <p className="mt-1 text-xs text-fg-subtle">
           {review.genres[0] ? `${review.genres[0]} · ` : ""}
-          <time dateTime={review.publishedAt}>{formatShortDate(review.publishedAt)}</time>
+          <time dateTime={review.publishedAt}>{formatShortDate(review.publishedAt, locale)}</time>
         </p>
       </div>
     </article>

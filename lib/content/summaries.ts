@@ -16,6 +16,7 @@ export function toArticleSummary(a: Article | ArticleSummary): ArticleSummary {
     readingTime: a.readingTime,
     featured: a.featured,
     isSample: a.isSample,
+    language: a.language,
   };
 }
 
@@ -37,6 +38,7 @@ export function toReviewSummary(r: Review | ReviewSummary): ReviewSummary {
     authors: r.authors,
     featured: r.featured,
     isSample: r.isSample,
+    language: r.language,
   };
 }
 

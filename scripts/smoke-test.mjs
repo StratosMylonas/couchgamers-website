@@ -41,7 +41,8 @@ async function checkPage(path, { status = 200, noindex = false } = {}) {
   const problems = [];
   if (!title) problems.push("missing <title>");
   if (status === 200) {
-    if (!/<html[^>]+lang="el"/.test(html)) problems.push("html lang != el");
+    const lang = path === "/en" || path.startsWith("/en/") ? "en" : "el";
+    if (!new RegExp(`<html[^>]+lang="${lang}"`).test(html)) problems.push(`html lang != ${lang}`);
     if (!meta(html, "name", "description")) problems.push("missing meta description");
     if (!/<link[^>]+rel="canonical"/.test(html)) problems.push("missing canonical");
     if (!meta(html, "property", "og:title")) problems.push("missing og:title");
@@ -80,13 +81,44 @@ await checkPage("/reviews?sort=score-asc", { noindex: true });
 await checkPage("/this-page-does-not-exist", { status: 404, noindex: true });
 await checkPage("/articles?page=999", { status: 404, noindex: true });
 
+console.log("\nEnglish pages");
+const ENGLISH = ["/en", "/en/about", "/en/partnerships", "/en/contact", "/en/reviews/methodology", "/en/privacy-policy", "/en/cookie-policy", "/en/terms"];
+const GREEK = /[\u0370-\u03FF]/;
+for (const path of ENGLISH) {
+  const html = await checkPage(path);
+  if (!html) continue;
+  if (html.includes('aria-label="Main navigation"') && html.includes(">Skip to content<")) ok(`${path}: English interface`);
+  else fail(`${path}: interface not in English`);
+  const base = path === "/en" ? "/" : path.slice(3);
+  const alternate = (lang) => {
+    const tag = [...html.matchAll(/<link[^>]+rel="alternate"[^>]*>/g)].map((m) => m[0]).find((t) => new RegExp(`hrefLang="${lang}"`, "i").test(t));
+    const href = tag?.match(/href="([^"]+)"/)?.[1];
+    return href ? new URL(href).pathname : null;
+  };
+  if (alternate("el") === base && alternate("en") === path) ok(`${path}: hreflang el/en alternates`);
+  else fail(`${path}: missing hreflang alternates`);
+}
+for (const [greek, english] of [["/", "/en"], ["/about", "/en/about"]]) {
+  const html = (await (await get(greek)).text()).replaceAll("<!-- -->", "");
+  if (new RegExp(`<a[^>]+href="${english}"[^>]+hrefLang="en"`).test(html)) ok(`${greek}: language switch links to ${english}`);
+  else fail(`${greek}: language switch to ${english} missing`);
+}
+await checkPage("/en/does-not-exist", { status: 404, noindex: true });
+const greekUnderEn = await get("/en/articles/apo-ta-steam-machines-sto-steam-deck");
+if ([307, 308].includes(greekUnderEn.status) && greekUnderEn.headers.get("location")?.endsWith("/articles/apo-ta-steam-machines-sto-steam-deck")) ok("Greek article under /en redirects to its Greek URL");
+else fail(`Greek article under /en → ${greekUnderEn.status}`);
+const contentLinks = (html) => [...new Set([...html.matchAll(/href="((?:\/en)?\/(?:articles|reviews)\/[a-z0-9-]+)"/g)].map((m) => m[1]))].filter((h) => !h.endsWith("/methodology")).sort().join(" ");
+const [greekHome, englishHome] = await Promise.all([get("/").then((r) => r.text()), get("/en").then((r) => r.text())]);
+if (contentLinks(greekHome) && contentLinks(greekHome) === contentLinks(englishHome)) ok("English home shows the same articles and reviews as the Greek home");
+else fail(`home content differs: el [${contentLinks(greekHome)}] en [${contentLinks(englishHome)}]`);
+
 console.log("\nSitemap");
 const sitemapRes = await get("/sitemap.xml");
 const sitemap = await sitemapRes.text();
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]).pathname);
 if (sitemapRes.status !== 200 || !urls.length) fail("sitemap.xml empty or failing");
 else ok(`sitemap.xml lists ${urls.length} URLs`);
-const listed = new Set(["/", "/articles", "/reviews", "/videos", "/live", "/about", "/partnerships", "/contact", "/privacy-policy", "/cookie-policy", "/terms"]);
+const listed = new Set([...ENGLISH, "/", "/articles", "/reviews", "/videos", "/live", "/about", "/partnerships", "/contact", "/privacy-policy", "/cookie-policy", "/terms"]);
 for (const path of urls) {
   if (listed.has(path)) continue;
   const html = await checkPage(path);
@@ -161,6 +193,14 @@ await expectStatus("cross-origin POST", await get("/api/contact", json(valid, { 
 await expectStatus("honeypot filled", await get("/api/contact", json({ ...valid, website: "http://spam" })), [400]);
 await expectStatus("submitted too fast", await get("/api/contact", json({ ...valid, startedAt: String(Date.now()) })), [400]);
 await expectStatus("invalid fields", await get("/api/contact", json({ ...valid, email: "bad", message: "short" })), [422]);
+{
+  const res = await get("/api/contact?locale=en", json({ ...valid, email: "bad", message: "short" }));
+  const body = await res.json().catch(() => ({}));
+  const messages = [body.message, ...Object.values(body.fieldErrors ?? {})].join(" ");
+  if (res.status === 429) warn("English invalid fields: rate limited");
+  else if (res.status === 422 && !GREEK.test(messages)) ok(`English invalid fields → 422 “${body.message}”`);
+  else fail(`English invalid fields → ${res.status} ${messages}`);
+}
 if (process.env.SMOKE_SEND_EMAIL === "1") {
   await expectStatus("valid submission (real send)", await get("/api/contact", json(valid)), [200]);
 } else {

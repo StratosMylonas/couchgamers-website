@@ -4,36 +4,43 @@ import { SampleBadge } from "@/components/ui/Badges";
 import { CalendarIcon, ClockIcon, ExternalIcon } from "@/components/icons";
 import { formatDateTime, formatShortDate, formatTime } from "@/lib/format";
 import { TIME_ZONE } from "@/lib/site";
+import { LOCALE_META, type Locale } from "@/lib/i18n/config";
 
-const dayFmt = new Intl.DateTimeFormat("el-GR", { weekday: "short", timeZone: TIME_ZONE });
-const dayNumFmt = new Intl.DateTimeFormat("el-GR", { day: "numeric", timeZone: TIME_ZONE });
-const monthFmt = new Intl.DateTimeFormat("el-GR", { month: "short", timeZone: TIME_ZONE });
+const dateParts = (locale: Locale) => {
+  const intl = LOCALE_META[locale].intl;
+  return {
+    day: new Intl.DateTimeFormat(intl, { weekday: "short", timeZone: TIME_ZONE }),
+    dayNum: new Intl.DateTimeFormat(intl, { day: "numeric", timeZone: TIME_ZONE }),
+    month: new Intl.DateTimeFormat(intl, { month: "short", timeZone: TIME_ZONE }),
+  };
+};
 
-export function ScheduleItem({ stream }: { stream: Livestream }) {
+export function ScheduleItem({ stream, locale = "el" }: { stream: Livestream; locale?: Locale }) {
   const date = stream.scheduledAt ? new Date(stream.scheduledAt) : null;
+  const fmt = dateParts(locale);
   return (
     <li className="flex items-stretch gap-4 rounded-md border border-line bg-surface-1 p-4">
       {date ? (
         <div className="flex w-16 shrink-0 flex-col items-center justify-center rounded-sm bg-surface-3 py-2 text-center">
-          <span className="text-2xs font-bold uppercase tracking-wider text-brand-text">{dayFmt.format(date)}</span>
-          <span className="font-display text-2xl font-black leading-none">{dayNumFmt.format(date)}</span>
-          <span className="text-2xs uppercase text-fg-subtle">{monthFmt.format(date)}</span>
+          <span className="text-2xs font-bold uppercase tracking-wider text-brand-text">{fmt.day.format(date)}</span>
+          <span className="font-display text-2xl font-black leading-none">{fmt.dayNum.format(date)}</span>
+          <span className="text-2xs uppercase text-fg-subtle">{fmt.month.format(date)}</span>
         </div>
       ) : null}
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
           <h3 className="font-display font-extrabold leading-snug">{stream.title}</h3>
-          {stream.isSample ? <SampleBadge /> : null}
+          {stream.isSample ? <SampleBadge locale={locale} /> : null}
         </div>
         {stream.game ? <p className="text-sm text-fg-muted">{stream.game}</p> : null}
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-fg-subtle">
           <span className="inline-flex items-center gap-1">
             <CalendarIcon className="size-3.5" />
-            <time dateTime={stream.scheduledAt}>{formatDateTime(stream.scheduledAt)}</time>
+            <time dateTime={stream.scheduledAt}>{formatDateTime(stream.scheduledAt, locale)}</time>
           </span>
           {stream.durationMinutes ? (
             <span className="inline-flex items-center gap-1">
-              <ClockIcon className="size-3.5" /> ~{Math.round(stream.durationMinutes / 60) || 1} ώρ.
+              <ClockIcon className="size-3.5" /> ~{Math.round(stream.durationMinutes / 60) || 1} {locale === "en" ? "h" : "ώρ."}
             </span>
           ) : null}
         </p>
@@ -44,7 +51,7 @@ export function ScheduleItem({ stream }: { stream: Livestream }) {
         target="_blank"
         rel="noopener noreferrer"
         className="hidden shrink-0 self-center text-sm font-semibold text-fg-muted hover:text-fg sm:inline-flex sm:items-center sm:gap-1"
-        aria-label={`${stream.title} στο Twitch (νέα καρτέλα)`}
+        aria-label={locale === "en" ? `${stream.title} on Twitch (new tab)` : `${stream.title} στο Twitch (νέα καρτέλα)`}
       >
         Twitch <ExternalIcon className="size-3.5" />
       </a>

@@ -1,6 +1,7 @@
 import "server-only";
 import type { ContactInput } from "./contact";
 import { CONTACT_TOPICS } from "./contact";
+import type { Locale } from "./i18n/config";
 
 /**
  * Transactional email for the contact form. Provider is chosen by
@@ -15,7 +16,7 @@ export const isEmailConfigured = provider === "resend" && Boolean(process.env.RE
 
 const escapeHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function buildContactEmail(input: ContactInput) {
+export function buildContactEmail(input: ContactInput, locale: Locale = "el") {
   const topic = CONTACT_TOPICS.find((t) => t.value === input.topic)?.label ?? input.topic;
   const subject = `[couchgamers.gr] ${topic} — ${input.name}`.replace(/[\r\n]+/g, " ").slice(0, 180);
   const lines = [
@@ -23,6 +24,7 @@ export function buildContactEmail(input: ContactInput) {
     `Email: ${input.email}`,
     input.company ? `Εταιρεία / brand: ${input.company}` : null,
     `Θέμα: ${topic}`,
+    locale === "en" ? "Γλώσσα: English (στάλθηκε από την αγγλική σελίδα)" : null,
     "",
     input.message,
   ].filter((l): l is string => l !== null);
@@ -33,9 +35,9 @@ export function buildContactEmail(input: ContactInput) {
   return { subject, text, html };
 }
 
-export async function sendContactEmail(input: ContactInput): Promise<void> {
+export async function sendContactEmail(input: ContactInput, locale: Locale = "el"): Promise<void> {
   if (!isEmailConfigured) throw new Error("Email provider is not configured");
-  const { subject, text, html } = buildContactEmail(input);
+  const { subject, text, html } = buildContactEmail(input, locale);
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

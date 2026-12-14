@@ -1,6 +1,7 @@
 import { cn } from "@/lib/cn";
 import { scoreLabel } from "@/lib/format";
 import { formatFinalScore as formatScore } from "@/lib/reviews/framework";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 interface Props {
   score: number;
@@ -11,6 +12,7 @@ interface Props {
   /** Overrides the verbal label, e.g. for placeholder scores. */
   label?: string;
   className?: string;
+  locale?: Locale;
 }
 
 const SIZES = {
@@ -23,7 +25,8 @@ const SIZES = {
  * Ring for a review's final score, always shown with one decimal (e.g. 7,8). The ring is
  * divided into `max` segments and fills proportionally.
  */
-export function ScoreBadge({ score, max = 10, size = "md", showLabel = false, label, className }: Props) {
+export function ScoreBadge({ score, max = 10, size = "md", showLabel = false, label, className, locale = "el" }: Props) {
+  const t = getDictionary(locale).score;
   const s = SIZES[size];
   const clamped = Math.max(0, Math.min(max, score));
   const r = (s.box - s.stroke) / 2;
@@ -38,7 +41,7 @@ export function ScoreBadge({ score, max = 10, size = "md", showLabel = false, la
         className="relative grid shrink-0 place-items-center rounded-full bg-bg/85"
         style={{ width: s.box, height: s.box }}
         role="img"
-        aria-label={`Βαθμολογία ${formatScore(clamped)} στα ${max}`}
+        aria-label={t.aria(formatScore(clamped, locale), max)}
       >
         <svg width={s.box} height={s.box} viewBox={`0 0 ${s.box} ${s.box}`} className="absolute inset-0 -rotate-90" aria-hidden>
           <circle
@@ -74,13 +77,13 @@ export function ScoreBadge({ score, max = 10, size = "md", showLabel = false, la
           ) : null}
         </svg>
         <span className={cn("relative font-display font-black leading-none tabular-nums text-fg", s.text)} aria-hidden>
-          {formatScore(clamped)}
+          {formatScore(clamped, locale)}
         </span>
       </div>
       {showLabel ? (
         <div className="leading-tight" aria-hidden>
-          <div className="font-display text-sm font-extrabold uppercase tracking-wide text-fg">{label ?? scoreLabel(clamped)}</div>
-          <div className="text-xs text-fg-subtle">στα {max}</div>
+          <div className="font-display text-sm font-extrabold uppercase tracking-wide text-fg">{label ?? scoreLabel(clamped, locale)}</div>
+          <div className="text-xs text-fg-subtle">{t.outOf(max)}</div>
         </div>
       ) : null}
     </div>

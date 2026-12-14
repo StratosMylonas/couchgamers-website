@@ -32,6 +32,18 @@ export const author = defineType({
       validation: (rule) => rule.max(320),
     }),
     defineField({ name: "bio", title: "Πλήρες βιογραφικό", type: "blockContent" }),
+    defineField({
+      name: "en",
+      title: "English version",
+      description: "Προαιρετικό, για την αγγλική έκδοση (/en).",
+      type: "object",
+      options: { collapsible: true, collapsed: true },
+      fields: [
+        defineField({ name: "name", title: "Name", type: "string", description: "e.g. Stratos" }),
+        defineField({ name: "role", title: "Role", type: "string" }),
+        defineField({ name: "shortBio", title: "Short bio", type: "text", rows: 3, validation: (rule) => rule.max(320) }),
+      ],
+    }),
     defineField({ name: "socials", title: "Social links", type: "array", of: [defineArrayMember({ type: "socialLink" })] }),
   ],
   preview: { select: { title: "name", subtitle: "role", media: "image" } },

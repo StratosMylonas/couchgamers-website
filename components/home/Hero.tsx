@@ -5,8 +5,15 @@ import { CmsImage } from "@/components/ui/CmsImage";
 import { SocialLinks } from "@/components/ui/SocialLinks";
 import { ArrowRightIcon } from "@/components/icons";
 import { LOGOS } from "@/lib/site";
+import type { Locale } from "@/lib/i18n/config";
 
-export function Hero({ home, socials }: { home: HomePage; socials: SocialLink[] }) {
+const COPY = {
+  el: { follow: "Ακολούθησέ μας", logoAlt: "Εικονογράφηση του Στράτου και της Καρμελίνας, το logo των CouchGamers", newTab: "(ανοίγει σε νέα καρτέλα)" },
+  en: { follow: "Follow us", logoAlt: "Illustration of Stratos and Karmelina, the CouchGamers logo", newTab: "(opens in a new tab)" },
+} satisfies Record<Locale, { follow: string; logoAlt: string; newTab: string }>;
+
+export function Hero({ home, socials, locale = "el" }: { home: HomePage; socials: SocialLink[]; locale?: Locale }) {
+  const t = COPY[locale];
   return (
     <section aria-labelledby="hero-title" className="relative isolate overflow-hidden border-b border-line">
       <div
@@ -30,9 +37,9 @@ export function Hero({ home, socials }: { home: HomePage; socials: SocialLink[] 
             </Link>
           </div>
           <div className="mt-8 flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-            <span className="whitespace-nowrap text-xs font-bold uppercase tracking-[0.14em] text-fg-subtle">Ακολούθησέ μας</span>
+            <span className="whitespace-nowrap text-xs font-bold uppercase tracking-[0.14em] text-fg-subtle">{t.follow}</span>
             <span aria-hidden className="hidden h-px w-6 bg-line-strong sm:block" />
-            <SocialLinks links={socials} className="-ml-2.5 sm:ml-0" />
+            <SocialLinks links={socials} newTabLabel={t.newTab} className="-ml-2.5 sm:ml-0" />
           </div>
         </div>
         <div className="relative mx-auto w-full max-w-[22rem] sm:max-w-md lg:max-w-none">
@@ -62,7 +69,7 @@ export function Hero({ home, socials }: { home: HomePage; socials: SocialLink[] 
                   src={LOGOS.duo.src}
                   width={LOGOS.duo.width}
                   height={LOGOS.duo.height}
-                  alt="Εικονογράφηση του Στράτου και της Καρμελίνας, το logo των CouchGamers"
+                  alt={t.logoAlt}
                   preload
                   loading="eager"
                   sizes="(min-width: 1024px) 520px, (min-width: 640px) 448px, 352px"

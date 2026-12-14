@@ -3,8 +3,10 @@ import Link from "next/link";
 import { SocialLinks } from "@/components/ui/SocialLinks";
 import { DiscordIcon, MailIcon } from "@/components/icons";
 import { CookieSettingsButton } from "@/components/analytics/CookieSettingsButton";
-import { FOOTER_NAV, LOGOS } from "@/lib/site";
+import { LanguageSwitch } from "./LanguageSwitch";
+import { LOGOS } from "@/lib/site";
 import { getSettings } from "@/lib/content";
+import { getDictionary, type Locale } from "@/lib/i18n";
 import { isAnalyticsConfigured } from "@/lib/analytics";
 
 function FooterColumn({ title, links }: { title: string; links: readonly { href: string; label: string }[] }) {
@@ -24,8 +26,9 @@ function FooterColumn({ title, links }: { title: string; links: readonly { href:
   );
 }
 
-export async function Footer() {
-  const settings = await getSettings();
+export async function Footer({ locale = "el" }: { locale?: Locale }) {
+  const settings = await getSettings(locale);
+  const t = getDictionary(locale);
   const year = new Date().getFullYear();
 
   return (
@@ -38,12 +41,12 @@ export async function Footer() {
                 <DiscordIcon className="size-6" />
               </span>
               <div>
-                <p className="font-display text-lg font-extrabold">Έλα στο Discord μας</p>
-                <p className="text-sm text-fg-muted">Κουβέντα για games, ειδοποιήσεις για streams και η κοινότητα των CouchGamers.</p>
+                <p className="font-display text-lg font-extrabold">{t.footer.discordTitle}</p>
+                <p className="text-sm text-fg-muted">{t.footer.discordText}</p>
               </div>
             </div>
             <a href={settings.discordUrl} target="_blank" rel="noopener noreferrer" className="btn btn-secondary">
-              Μπες στον server
+              {t.footer.discordCta}
             </a>
           </div>
         </div>
@@ -56,18 +59,23 @@ export async function Footer() {
             <MailIcon className="size-4" />
             {settings.contactEmail}
           </a>
-          <SocialLinks links={settings.socials} className="-ml-2.5 mt-4" />
+          <SocialLinks links={settings.socials} newTabLabel={t.a11y.newTab} className="-ml-2.5 mt-4" />
         </div>
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:col-span-7">
-          <FooterColumn title="Περιεχόμενο" links={FOOTER_NAV.content} />
-          <FooterColumn title="CouchGamers" links={FOOTER_NAV.brand} />
-          <FooterColumn title="Νομικά" links={FOOTER_NAV.legal} />
+          {t.footer.columns.map((c) => (
+            <FooterColumn key={c.title} title={c.title} links={c.links} />
+          ))}
         </div>
       </div>
       <div className="border-t border-line">
-        <div className="container-site flex flex-col gap-2 py-5 text-xs text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} CouchGamersGR. Με επιφύλαξη παντός δικαιώματος.</p>
-          {isAnalyticsConfigured ? <CookieSettingsButton /> : null}
+        <div className="container-site flex flex-col gap-3 py-5 text-xs text-fg-subtle sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            © {year} CouchGamersGR. {t.footer.rights}
+          </p>
+          <div className="flex items-center gap-5">
+            {isAnalyticsConfigured ? <CookieSettingsButton label={t.consent.settings} /> : null}
+            <LanguageSwitch locale={locale} label={t.language.label} />
+          </div>
         </div>
       </div>
     </footer>

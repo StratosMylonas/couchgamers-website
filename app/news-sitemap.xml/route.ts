@@ -1,5 +1,6 @@
 import { getAllArticles } from "@/lib/content";
 import { SITE_NAME, absoluteUrl } from "@/lib/site";
+import { localePath } from "@/lib/i18n/config";
 
 export const revalidate = 900;
 
@@ -21,9 +22,9 @@ export async function GET() {
 ${recent
   .map(
     (a) => `  <url>
-    <loc>${absoluteUrl(`/articles/${a.slug}`)}</loc>
+    <loc>${absoluteUrl(localePath(a.language, `/articles/${a.slug}`))}</loc>
     <news:news>
-      <news:publication><news:name>${xml(SITE_NAME)}</news:name><news:language>el</news:language></news:publication>
+      <news:publication><news:name>${xml(SITE_NAME)}</news:name><news:language>${a.language}</news:language></news:publication>
       <news:publication_date>${a.publishedAt}</news:publication_date>
       <news:title>${xml(a.title)}</news:title>
     </news:news>

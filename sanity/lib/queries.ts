@@ -10,7 +10,7 @@ const image = /* groq */ `{
 }`;
 
 const author = /* groq */ `{
-  name, "slug": slug.current, role, shortBio, "image": image${image}, socials
+  name, "slug": slug.current, role, shortBio, en, "image": image${image}, socials
 }`;
 
 const taxonomy = /* groq */ `{ title, "slug": slug.current, description }`;
@@ -22,7 +22,7 @@ const richText = (field: string) => /* groq */ `${field}[]{
   _type == "gallery" => { ..., "images": images[]${image} },
   markDefs[]{
     ...,
-    _type == "internalLink" => { ..., "refType": reference->_type, "slug": reference->slug.current }
+    _type == "internalLink" => { ..., "refType": reference->_type, "slug": reference->slug.current, "language": reference->language }
   }
 }`;
 const body = richText("body");
@@ -46,6 +46,7 @@ export const articleSummaryFields = /* groq */ `
   "wordCount": length(string::split(pt::text(body), " ")),
   "featured": coalesce(featured, false),
   isSample,
+  "language": coalesce(language, "el"),
   "focusKeyword": seo.focusKeyword
 `;
 
@@ -68,7 +69,8 @@ export const reviewSummaryFields = /* groq */ `
   updatedAt,
   "authors": coalesce(authors[]->${author}, []),
   "featured": coalesce(featured, false),
-  isSample
+  isSample,
+  "language": coalesce(language, "el")
 `;
 
 const videoFields = /* groq */ `
@@ -131,7 +133,7 @@ export const SOCIAL_SETTINGS_QUERY = defineQuery(`*[_type == "socialSettings"][0
 export const HOME_PAGE_QUERY = defineQuery(`
   *[_type == "homePage"][0]{
     heroKicker, heroTitle, heroText, "heroImage": heroImage${image}, primaryCta, secondaryCta,
-    aboutTitle, aboutText, partnershipTitle, partnershipText,
+    aboutTitle, aboutText, partnershipTitle, partnershipText, en,
     "featuredArticles": coalesce(featuredArticles[]->{
       _type,
       _type == "article" => { ${articleSummaryFields} },
@@ -144,7 +146,7 @@ export const HOME_PAGE_QUERY = defineQuery(`
 
 export const ABOUT_PAGE_QUERY = defineQuery(`
   *[_type == "aboutPage"][0]{
-    title, intro, "heroImage": heroImage${image}, story,
+    title, intro, "heroImage": heroImage${image}, story, en,
     "creators": coalesce(creators[]->{ ..., "slug": slug.current, "image": image${image}, bio }, []),
     "philosophy": coalesce(philosophy, []),
     "contentCategories": coalesce(contentCategories, []),
@@ -161,7 +163,7 @@ export const PARTNERSHIPS_PAGE_QUERY = defineQuery(`
     "formats": coalesce(formats, []),
     "campaigns": coalesce(campaigns[]{ title, brand, description, url, "image": image${image} }, []),
     "showRates": coalesce(showRates, false),
-    ratesNote
+    ratesNote, en
   }
 `);
 
@@ -172,5 +174,5 @@ export const MEDIA_KIT_QUERY = defineQuery(`
 `);
 
 export const LEGAL_PAGE_QUERY = defineQuery(`
-  *[_type == "legalPage" && pageKey == $key][0]{ title, "slug": pageKey, summary, ${body}, updatedAt, "requiresLegalReview": coalesce(requiresLegalReview, true) }
+  *[_type == "legalPage" && pageKey == $key && coalesce(language, "el") == $language][0]{ title, "slug": pageKey, summary, ${body}, updatedAt, "requiresLegalReview": coalesce(requiresLegalReview, true) }
 `);

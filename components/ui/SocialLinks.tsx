@@ -6,9 +6,11 @@ interface Props {
   links: SocialLink[];
   variant?: "icons" | "list" | "buttons";
   className?: string;
+  /** Screen-reader hint for links that open a new tab. */
+  newTabLabel?: string;
 }
 
-export function SocialLinks({ links, variant = "icons", className }: Props) {
+export function SocialLinks({ links, variant = "icons", className, newTabLabel = "(ανοίγει σε νέα καρτέλα)" }: Props) {
   if (variant === "buttons") {
     return (
       <ul className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", className)}>
@@ -27,7 +29,7 @@ export function SocialLinks({ links, variant = "icons", className }: Props) {
                   <span className="block text-sm font-bold text-fg">{SOCIAL_LABELS[link.platform]}</span>
                   {link.handle ? <span className="block truncate text-xs text-fg-subtle">{link.handle}</span> : null}
                 </span>
-                <span className="sr-only"> (ανοίγει σε νέα καρτέλα)</span>
+                <span className="sr-only"> {newTabLabel}</span>
               </a>
             </li>
           );
@@ -51,7 +53,7 @@ export function SocialLinks({ links, variant = "icons", className }: Props) {
                 "inline-flex items-center gap-2.5 text-fg-muted transition-colors hover:text-fg",
                 variant === "icons" && "size-10 justify-center rounded-sm hover:bg-surface-2",
               )}
-              aria-label={variant === "icons" ? `${label} (ανοίγει σε νέα καρτέλα)` : undefined}
+              aria-label={variant === "icons" ? `${label} ${newTabLabel}` : undefined}
             >
               <Icon className="size-[18px]" />
               {variant === "list" ? <span className="text-sm">{label}</span> : null}

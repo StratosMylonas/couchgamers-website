@@ -12,7 +12,8 @@ interface Props {
 }
 
 export function isActive(pathname: string, href: string) {
-  return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
+  if (href === "/" || href === "/en") return pathname === href;
+  return pathname === href || pathname.startsWith(`${href}/`);
 }
 
 export function NavLinks({ items, className, linkClassName, onNavigate }: Props) {

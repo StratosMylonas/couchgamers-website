@@ -17,11 +17,23 @@ interface Props {
   title: string;
   className?: string;
   showLabel?: boolean;
+  t: ShareStrings;
 }
+
+export interface ShareStrings {
+  label: string;
+  /** "{network}" is replaced with the network name. */
+  on: string;
+  copy: string;
+  copyPrompt: string;
+  copied: string;
+}
+
+
 
 const noopSubscribe = () => () => {};
 
-export function ShareButtons({ url, title, className, showLabel = true }: Props) {
+export function ShareButtons({ url, title, className, showLabel = true, t }: Props) {
   const [copied, setCopied] = useState(false);
   const canShare = useSyncExternalStore(
     noopSubscribe,
@@ -42,7 +54,7 @@ export function ShareButtons({ url, title, className, showLabel = true }: Props)
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt("Αντιγραφή συνδέσμου:", url);
+      window.prompt(t.copyPrompt, url);
     }
   };
 
@@ -58,22 +70,22 @@ export function ShareButtons({ url, title, className, showLabel = true }: Props)
 
   return (
     <div className={cn("flex flex-wrap items-center gap-2", className)}>
-      {showLabel ? <span className="mr-1 text-xs font-bold uppercase tracking-widest text-fg-subtle">Κοινοποίηση</span> : null}
+      {showLabel ? <span className="mr-1 text-xs font-bold uppercase tracking-widest text-fg-subtle">{t.label}</span> : null}
       {links.map(({ label, href, Icon }) => (
-        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={btn} aria-label={`Κοινοποίηση στο ${label} (νέα καρτέλα)`}>
+        <a key={label} href={href} target="_blank" rel="noopener noreferrer" className={btn} aria-label={t.on.replace("{network}", label)}>
           <Icon className="size-4" />
         </a>
       ))}
-      <button type="button" onClick={copy} className={btn} aria-label="Αντιγραφή συνδέσμου">
+      <button type="button" onClick={copy} className={btn} aria-label={t.copy}>
         {copied ? <CheckIcon className="size-4 text-success" /> : <LinkIcon className="size-4" />}
       </button>
       {canShare ? (
-        <button type="button" onClick={nativeShare} className={cn(btn, "sm:hidden")} aria-label="Κοινοποίηση">
+        <button type="button" onClick={nativeShare} className={cn(btn, "sm:hidden")} aria-label={t.label}>
           <ShareIcon className="size-4" />
         </button>
       ) : null}
       <span role="status" aria-live="polite" className="sr-only">
-        {copied ? "Ο σύνδεσμος αντιγράφηκε" : ""}
+        {copied ? t.copied : ""}
       </span>
     </div>
   );

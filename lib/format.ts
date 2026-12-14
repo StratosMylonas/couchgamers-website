@@ -1,18 +1,28 @@
 import type { Platform, RichText } from "@/types/content";
 import { TIME_ZONE } from "@/lib/site";
 import { scoreClass } from "@/lib/reviews/framework";
+import { LOCALE_META, type Locale } from "@/lib/i18n/config";
 
-const dateFmt = new Intl.DateTimeFormat("el-GR", { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE });
-const shortDateFmt = new Intl.DateTimeFormat("el-GR", { day: "numeric", month: "short", year: "numeric", timeZone: TIME_ZONE });
-const dateTimeFmt = new Intl.DateTimeFormat("el-GR", {
-  weekday: "long",
-  day: "numeric",
-  month: "long",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: TIME_ZONE,
-});
-const timeFmt = new Intl.DateTimeFormat("el-GR", { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE });
+const FORMAT_OPTIONS = {
+  date: { day: "numeric", month: "long", year: "numeric", timeZone: TIME_ZONE },
+  shortDate: { day: "numeric", month: "short", year: "numeric", timeZone: TIME_ZONE },
+  dateTime: { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE },
+  time: { hour: "2-digit", minute: "2-digit", timeZone: TIME_ZONE },
+} satisfies Record<string, Intl.DateTimeFormatOptions>;
+
+type FormatKind = keyof typeof FORMAT_OPTIONS;
+
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+function formatter(kind: FormatKind, locale: Locale): Intl.DateTimeFormat {
+  const key = `${kind}:${locale}`;
+  let fmt = formatters.get(key);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat(LOCALE_META[locale].intl, FORMAT_OPTIONS[kind]);
+    formatters.set(key, fmt);
+  }
+  return fmt;
+}
 
 function valid(value?: string): Date | null {
   if (!value) return null;
@@ -20,24 +30,25 @@ function valid(value?: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
-export function formatDate(value?: string): string {
+function format(kind: FormatKind, value: string | undefined, locale: Locale): string {
   const d = valid(value);
-  return d ? dateFmt.format(d) : "";
+  return d ? formatter(kind, locale).format(d) : "";
 }
 
-export function formatShortDate(value?: string): string {
-  const d = valid(value);
-  return d ? shortDateFmt.format(d) : "";
+export function formatDate(value?: string, locale: Locale = "el"): string {
+  return format("date", value, locale);
 }
 
-export function formatDateTime(value?: string): string {
-  const d = valid(value);
-  return d ? dateTimeFmt.format(d) : "";
+export function formatShortDate(value?: string, locale: Locale = "el"): string {
+  return format("shortDate", value, locale);
 }
 
-export function formatTime(value?: string): string {
-  const d = valid(value);
-  return d ? timeFmt.format(d) : "";
+export function formatDateTime(value?: string, locale: Locale = "el"): string {
+  return format("dateTime", value, locale);
+}
+
+export function formatTime(value?: string, locale: Locale = "el"): string {
+  return format("time", value, locale);
 }
 
 /** Greek readers average roughly 200 words/minute for long-form text. */
@@ -63,7 +74,8 @@ export function readingTime(blocks: RichText | undefined): number {
   return readingTimeFromWords(countWords(plainText(blocks)));
 }
 
-export function readingTimeLabel(minutes: number): string {
+export function readingTimeLabel(minutes: number, locale: Locale = "el"): string {
+  if (locale === "en") return `${minutes} min read`;
   return `${minutes} λεπτ${minutes === 1 ? "ό" : "ά"} ανάγνωσης`;
 }
 
@@ -93,16 +105,22 @@ export const PLATFORM_SHORT: Record<Platform, string> = {
   vr: "VR",
 };
 
-export function formatScore(score: number): string {
-  return Number.isInteger(score) ? String(score) : score.toFixed(1).replace(".", ",");
+/** Decimal separator per locale: "7,5" in Greek, "7.5" in English. */
+export function decimal(text: string, locale: Locale = "el"): string {
+  return locale === "el" ? text.replace(".", ",") : text;
 }
 
-export function scoreLabel(score: number): string {
-  return scoreClass(score).label;
+export function formatScore(score: number, locale: Locale = "el"): string {
+  return Number.isInteger(score) ? String(score) : decimal(score.toFixed(1), locale);
 }
 
-export function formatBytes(bytes?: number): string {
+export function scoreLabel(score: number, locale: Locale = "el"): string {
+  const c = scoreClass(score);
+  return locale === "en" ? c.english : c.label;
+}
+
+export function formatBytes(bytes?: number, locale: Locale = "el"): string {
   if (!bytes) return "";
   if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1).replace(".", ",")} MB`;
+  return `${decimal((bytes / 1024 / 1024).toFixed(1), locale)} MB`;
 }

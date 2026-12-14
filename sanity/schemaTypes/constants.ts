@@ -1,3 +1,5 @@
+import { defineField } from "sanity";
+
 export const PLATFORM_OPTIONS = [
   { title: "PC", value: "pc" },
   { title: "PlayStation 5", value: "ps5" },
@@ -41,3 +43,21 @@ export const VIDEO_CATEGORY_OPTIONS = [
 
 export const SAMPLE_FIELD_DESCRIPTION =
   "Ενεργό = περιεχόμενο δείγματος για την ανάπτυξη. Εμφανίζεται με σήμανση «Δείγμα» και δεν παράγει structured data βαθμολογίας. Διαγράψτε το όταν προστεθεί πραγματικό περιεχόμενο.";
+
+export const LANGUAGE_OPTIONS = [
+  { title: "Ελληνικά", value: "el" },
+  { title: "English", value: "en" },
+];
+
+/** Language of a document. Greek content appears at the root URLs, English content under /en. */
+export const languageField = (group?: string) =>
+  defineField({
+    name: "language",
+    title: "Γλώσσα",
+    type: "string",
+    group,
+    options: { list: LANGUAGE_OPTIONS, layout: "radio", direction: "horizontal" },
+    initialValue: "el",
+    description: "Η γλώσσα στην οποία είναι γραμμένο. Τα αγγλικά παίρνουν διεύθυνση /en/… και εμφανίζονται στις ίδιες λίστες με τα ελληνικά.",
+    validation: (rule) => rule.required(),
+  });

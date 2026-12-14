@@ -30,7 +30,17 @@ function subscribe(callback: () => void) {
 }
 
 /** Google Analytics 4, loaded only after explicit consent. */
-export function Analytics({ measurementId }: { measurementId: string }) {
+interface ConsentStrings {
+  region: string;
+  title: string;
+  text: string;
+  more: string;
+  moreHref: string;
+  accept: string;
+  reject: string;
+}
+
+export function Analytics({ measurementId, t }: { measurementId: string; t: ConsentStrings }) {
   // "pending" on the server and during hydration: render nothing until the stored choice is known.
   const consent = useSyncExternalStore<Consent | "pending">(subscribe, readConsent, () => "pending");
   const [reopened, setReopened] = useState(false);
@@ -77,23 +87,22 @@ export function Analytics({ measurementId }: { measurementId: string }) {
       {open ? (
         <div
           role="region"
-          aria-label="Ρυθμίσεις cookies"
+          aria-label={t.region}
           className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-w-xl rounded-lg border border-line-strong bg-surface-2 p-5 shadow-pop sm:inset-x-6 sm:bottom-6"
         >
-          <p className="font-display font-bold text-fg">Cookies & στατιστικά</p>
+          <p className="font-display font-bold text-fg">{t.title}</p>
           <p className="mt-1.5 text-sm leading-relaxed text-fg-muted">
-            Θέλεις να μας βοηθήσεις να καταλάβουμε τι διαβάζεται περισσότερο; Με τη συγκατάθεσή σου χρησιμοποιούμε το Google
-            Analytics για ανώνυμα στατιστικά. Χωρίς αυτήν, δεν φορτώνεται κανένα tracking script.{" "}
-            <Link href="/cookie-policy" className="font-semibold text-fg underline">
-              Περισσότερα
+            {t.text}{" "}
+            <Link href={t.moreHref} className="font-semibold text-fg underline">
+              {t.more}
             </Link>
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" className="btn btn-primary btn-sm" onClick={() => decide("granted")}>
-              Αποδοχή
+              {t.accept}
             </button>
             <button type="button" className="btn btn-secondary btn-sm" onClick={() => decide("denied")}>
-              Απόρριψη
+              {t.reject}
             </button>
           </div>
         </div>

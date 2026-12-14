@@ -1,16 +1,22 @@
 import { cn } from "@/lib/cn";
+import type { Locale } from "@/lib/i18n/config";
 import type { LiveState } from "@/lib/twitch";
 
-export function SampleBadge({ className }: { className?: string }) {
+const SAMPLE = {
+  el: { label: "Δείγμα", title: "Περιεχόμενο δείγματος — θα αντικατασταθεί από πραγματικό περιεχόμενο" },
+  en: { label: "Sample", title: "Sample content — to be replaced with real content" },
+} satisfies Record<Locale, { label: string; title: string }>;
+
+export function SampleBadge({ className, locale = "el" }: { className?: string; locale?: Locale }) {
   return (
     <span
       className={cn(
         "inline-flex items-center rounded-xs border border-warning/50 bg-warning/10 px-1.5 py-0.5 text-2xs font-bold uppercase tracking-wider text-warning",
         className,
       )}
-      title="Περιεχόμενο δείγματος — θα αντικατασταθεί από πραγματικό περιεχόμενο"
+      title={SAMPLE[locale].title}
     >
-      Δείγμα
+      {SAMPLE[locale].label}
     </span>
   );
 }
@@ -24,14 +30,13 @@ export function LiveDot({ className }: { className?: string }) {
   );
 }
 
-const LIVE_LABELS: Record<LiveState, string> = {
-  live: "LIVE τώρα",
-  offline: "Offline",
-  unknown: "Κατάσταση άγνωστη",
+const LIVE_LABELS: Record<Locale, Record<LiveState, string>> = {
+  el: { live: "LIVE τώρα", offline: "Offline", unknown: "Κατάσταση άγνωστη" },
+  en: { live: "LIVE now", offline: "Offline", unknown: "Status unknown" },
 };
 
 /** Only renders a LIVE indication when Twitch confirmed it. */
-export function LiveStatusBadge({ state, className }: { state: LiveState; className?: string }) {
+export function LiveStatusBadge({ state, className, locale = "el" }: { state: LiveState; className?: string; locale?: Locale }) {
   return (
     <span
       className={cn(
@@ -41,7 +46,7 @@ export function LiveStatusBadge({ state, className }: { state: LiveState; classN
       )}
     >
       {state === "live" ? <span className="size-1.5 animate-pulse-live rounded-full bg-white" aria-hidden /> : null}
-      {LIVE_LABELS[state]}
+      {LIVE_LABELS[locale][state]}
     </span>
   );
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { breadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { cn } from "@/lib/cn";
+import { localePath, type Locale } from "@/lib/i18n/config";
 
 export interface Crumb {
   name: string;
@@ -9,8 +10,8 @@ export interface Crumb {
 }
 
 /** Visible breadcrumbs + matching BreadcrumbList structured data. */
-export function Breadcrumbs({ items, className }: { items: Crumb[]; className?: string }) {
-  const all = [{ name: "Αρχική", href: "/" }, ...items];
+export function Breadcrumbs({ items, className, locale = "el" }: { items: Crumb[]; className?: string; locale?: Locale }) {
+  const all = [{ name: locale === "en" ? "Home" : "Αρχική", href: localePath(locale, "/") }, ...items];
   return (
     <>
       <nav aria-label="Breadcrumb" className={cn("text-sm", className)}>

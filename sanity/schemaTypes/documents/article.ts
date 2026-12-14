@@ -1,7 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { DocumentTextIcon } from "@sanity/icons/DocumentText";
 import { slugify } from "@/lib/slugify";
-import { SAMPLE_FIELD_DESCRIPTION } from "../constants";
+import { SAMPLE_FIELD_DESCRIPTION, languageField } from "../constants";
 
 export const article = defineType({
   name: "article",
@@ -94,6 +94,7 @@ export const article = defineType({
       initialValue: false,
       description: "Εμφανίζεται ως κεντρικό άρθρο στη σελίδα άρθρων.",
     }),
+    languageField("meta"),
     defineField({ name: "isSample", title: "Περιεχόμενο δείγματος", type: "boolean", group: "meta", initialValue: false, description: SAMPLE_FIELD_DESCRIPTION }),
     defineField({ name: "seo", title: "SEO", type: "seo", group: "seo" }),
   ],
@@ -101,9 +102,9 @@ export const article = defineType({
     { title: "Νεότερα πρώτα", name: "publishedDesc", by: [{ field: "publishedAt", direction: "desc" }] },
   ],
   preview: {
-    select: { title: "title", media: "mainImage", date: "publishedAt", category: "category.title", sample: "isSample" },
-    prepare: ({ title, media, date, category, sample }) => ({
-      title: `${sample ? "[ΔΕΙΓΜΑ] " : ""}${title ?? "Χωρίς τίτλο"}`,
+    select: { title: "title", media: "mainImage", date: "publishedAt", category: "category.title", sample: "isSample", language: "language" },
+    prepare: ({ title, media, date, category, sample, language }) => ({
+      title: `${sample ? "[ΔΕΙΓΜΑ] " : ""}${language === "en" ? "[EN] " : ""}${title ?? "Χωρίς τίτλο"}`,
       subtitle: [category, date ? new Date(date).toLocaleDateString("el-GR") : "Χωρίς ημερομηνία"].filter(Boolean).join(" · "),
       media,
     }),
