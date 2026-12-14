@@ -1,356 +1,198 @@
-# couchgamers.gr
+<p align="center">
+  <img src="public/brand/logo-badge.png" width="120" alt="CouchGamers logo" />
+</p>
 
-The official website of **CouchGamersGR** (Stratos & Karmelina): gaming articles, reviews, videos, live streams and partnerships, in Greek.
+<h1 align="center">couchgamers.gr</h1>
 
-- **Stack:** Next.js 16 (App Router, Turbopack), React 19, strict TypeScript, Tailwind CSS 4, Sanity 6 with an embedded Studio at `/studio`.
-- **Hosting target:** Vercel (any Node host that runs `next start` also works).
-- **Node:** 22.12 or newer (required by Sanity 6 and Vitest 5).
+<p align="center">
+  The website of <strong>CouchGamersGR</strong>, a Greek gaming creator duo: articles, reviews, videos, live streams and brand partnerships.
+</p>
 
-The site runs with **no configuration at all**: without a Sanity project it renders bundled sample content, and every integration (Twitch, email, Turnstile, analytics) switches itself off cleanly when its variables are missing. Nothing is faked: there is no LIVE badge without a real Twitch check, and no "message sent" without a real email provider.
+<p align="center">
+  <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" />
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" />
+  <img alt="TypeScript strict" src="https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white" />
+  <img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4-38BDF8?logo=tailwindcss&logoColor=white" />
+  <img alt="Sanity 6" src="https://img.shields.io/badge/Sanity-6-F03E2F?logo=sanity&logoColor=white" />
+  <img alt="License: MIT (code)" src="https://img.shields.io/badge/license-MIT_(code)-green" />
+</p>
 
----
+<p align="center"><em>Status: in development, launching at couchgamers.gr.</em></p>
 
-## Contents
-
-1. [Quick start](#quick-start)
-2. [Environment variables](#environment-variables)
-3. [Project structure](#project-structure)
-4. [Sanity CMS](#sanity-cms)
-5. [Twitch integration](#twitch-integration)
-6. [Contact form and email](#contact-form-and-email)
-7. [Analytics and consent](#analytics-and-consent)
-8. [SEO](#seo)
-9. [Security](#security)
-10. [Testing](#testing)
-11. [Deploying to Vercel](#deploying-to-vercel)
-12. [Google Search Console](#google-search-console)
-13. [Removing the sample content](#removing-the-sample-content)
-14. [Known limitations](#known-limitations)
+<p align="center">
+  <img src="docs/screenshots/home-desktop.jpg" alt="CouchGamers home page on desktop" width="100%" />
+</p>
 
 ---
 
-## Quick start
+## About
+
+CouchGamersGR is Stratos and Karmelina, two Greek creators who play, talk and write about games across YouTube, Twitch, TikTok, Instagram and Facebook. This repository is their home on the web: a content site with an editorial review system, a live-stream hub and a partnerships page for brands.
+
+I designed and built it end to end: information architecture, visual design, the content model, the review methodology and the code.
+
+Three principles shaped it:
+
+- **Honest by design.** The site never shows a fake LIVE badge, a fake "message sent", an invented score or stale audience numbers. When data isn't available, the UI says so.
+- **Works with zero configuration.** Clone it, run `npm run dev`, and you get a complete site on bundled sample content. Every integration switches itself off cleanly when its credentials are missing.
+- **Editors own the content.** Everything visible is editable in an embedded Sanity Studio, with schema rules that keep the content consistent.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/review-verdict.jpg" alt="Review verdict with the weighted score card" /></td>
+    <td width="50%"><img src="docs/screenshots/methodology.jpg" alt="Public review methodology page" /><br /><br /><img src="docs/screenshots/live.jpg" alt="Live page in the 'status unknown' state" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Review verdict: weighted score, six-category breakdown, pros and cons</sub></td>
+    <td align="center"><sub>Public scoring methodology · Twitch page when live status can't be confirmed</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/home-en.jpg" alt="English home page" /><br /><br /><img src="docs/screenshots/partnerships-en.jpg" alt="English partnerships page" /></td>
+    <td>
+      <img src="docs/screenshots/home-mobile.jpg" alt="Home page on mobile" width="49%" />
+      <img src="docs/screenshots/article-mobile.jpg" alt="Article page on mobile" width="49%" />
+    </td>
+  </tr>
+  <tr>
+    <td align="center"><sub>English version for brands and agencies</sub></td>
+    <td align="center"><sub>Mobile: home and article</sub></td>
+  </tr>
+</table>
+
+## Highlights
+
+### CouchGamers Review Framework
+Every review is scored on six weighted categories (Gameplay 25%, Content 20%, Story, Visuals and Technical 15% each, Audio 10%). The final score is computed, never typed in: a weighted mean over the applicable categories, with N/A categories excluded and the remaining weights renormalised, rounded half up to the nearest 0.5.
+
+- One module, [`lib/reviews/framework.ts`](lib/reviews/framework.ts), defines the categories, weights, formula, score classes and validation. The site, a live score panel inside Sanity Studio and the unit tests all import it, so they can't drift apart.
+- A review can't be published until every category is scored. Older reviews keep their legacy score, clearly labelled, until they're re-scored.
+- Review rating markup (JSON-LD) is emitted only for real, fully scored reviews.
+- The methodology is public at `/reviews/methodology` and documented in [`docs/review-framework.md`](docs/review-framework.md).
+
+### One data layer, two sources
+Pages read everything through [`lib/content`](lib/content), which serves either Sanity or the bundled sample data behind the same interface. Pages never know which source they're using. Pages that exist only once (home, about, settings) fall back to defaults field by field, so a half-filled CMS still renders a complete page. Sample items are visibly labelled, `noindex` and kept out of the sitemap.
+
+### Greek-first, with an English version
+Greek is the default. The pages that matter to international partners also exist under `/en`.
+
+- Two root layouts give each language a correct `<html lang>`. Each translated page is one view component with a `locale` prop, wrapped by thin Greek and English routes.
+- English pages show the same content as the Greek ones. Interface text switches to English, and anything without a translation stays Greek instead of disappearing.
+- `hreflang` alternates, a bilingual sitemap, `og:locale`, JSON-LD `inLanguage` and locale-aware formatting (`8,0` vs `8.0`, Greek vs English dates).
+
+### Live status you can trust
+The Twitch integration has three states: `live`, `offline` and `unknown`. When credentials are missing or the API fails, the site shows neutral copy and a link to the channel, never a LIVE badge. The player loads only on click, so opening the page makes no request to Twitch.
+
+### A hardened contact form
+The `/api/contact` endpoint checks, in order: same origin, body size, a per-IP rate limit, a honeypot field and fill-time spam checks, [zod](https://zod.dev) validation with localised messages, optional Cloudflare Turnstile, then delivery through Resend. With no email provider configured it returns `503`, so the form never reports a false success. It also works without JavaScript.
+
+### Privacy, security and SEO
+- **Privacy:** GA4 loads only after consent, and withdrawing consent removes its cookies. Plausible is supported as a cookieless alternative. YouTube embeds use `youtube-nocookie.com`, and all third-party embeds load on click.
+- **Security:** a strict Content-Security-Policy, HSTS and other security headers. Secrets are read only in server code. The webhook and draft-mode endpoints verify signatures.
+- **SEO:** per-page metadata, JSON-LD (`Organization`, `WebSite`, `Article`, `Review`/`VideoGame`, `VideoObject`, `ProfilePage`, `BreadcrumbList`), an image sitemap, RSS, an optional Google News sitemap, and `noindex` rules for thin or sample pages.
+
+### Embedded CMS
+Sanity Studio runs inside the app at `/studio`, with a custom menu structure, editor guidance in Greek, the live review score panel, draft previews through the Presentation tool and webhook-driven cache revalidation by tag.
+
+### Quality checks
+- Strict TypeScript and ESLint.
+- 68 [Vitest](https://vitest.dev) unit tests covering scoring, i18n, SEO, contact validation, embeds and formatting.
+- An HTTP smoke test of routes, status codes, meta tags, JSON-LD, headers and the contact API.
+- A real-browser visual and accessibility check (Playwright) at mobile, tablet and desktop widths. It flags horizontal overflow, heading structure, missing alt text, unlabelled controls and console errors.
+
+## Tech stack
+
+| Area | Tools |
+| --- | --- |
+| Framework | Next.js 16 (App Router, Turbopack, React Server Components), React 19 |
+| Language | TypeScript (strict) |
+| Styling | Tailwind CSS 4, custom design tokens, `next/font` |
+| CMS | Sanity 6 (embedded Studio, GROQ, Presentation / draft mode), next-sanity |
+| Validation | zod |
+| Integrations | Twitch Helix API, Resend, Cloudflare Turnstile, GA4 / Plausible (opt-in) |
+| Testing | Vitest, Playwright (`playwright-core`), custom smoke test |
+| Hosting | Vercel (any Node host running `next start` works) |
+
+## Architecture
+
+```mermaid
+flowchart LR
+  S[("Sanity")]
+  subgraph app ["Next.js app"]
+    P["Pages and route handlers"] --> C["lib/content"]
+    C -->|project ID set| S
+    C -->|no project| D["Bundled sample data"]
+    P --> T["lib/twitch"]
+    P --> E["lib/email"]
+    RV["/api/revalidate"] -->|expire cache tags| P
+  end
+  T --> TW["Twitch Helix API"]
+  E --> R["Resend"]
+  ST["Sanity Studio at /studio"] --> S
+  S -->|webhook| RV
+```
+
+```
+app/
+  (el)/                Greek root layout: the site and the embedded Studio
+  (en)/en/             English root layout: translated pages under /en
+  api/                 contact, Sanity webhook, draft mode
+  sitemap.ts robots.ts feed.xml/ news-sitemap.xml/
+components/
+  pages/               one view per translated page, shared by both languages
+  reviews/ content/ layout/ video/ live/ ...
+lib/
+  content/             data layer: Sanity or sample source behind one interface
+  reviews/             Review Framework: categories, weights, scoring, validation
+  i18n/                locales, paths, hreflang helpers, dictionaries
+  seo/                 metadata and JSON-LD builders
+  contact.ts email.ts twitch.ts rate-limit.ts ...
+sanity/                schemas, Studio structure, custom inputs, GROQ queries
+scripts/               seeding, asset pipeline, smoke test, visual check
+tests/                 unit tests
+docs/                  operations guide, review methodology, design notes
+```
+
+## Getting started
+
+Requires **Node 22.12+**.
 
 ```bash
+git clone https://github.com/StratosMylonas/couchgamers-website.git
+cd couchgamers-website
 npm install
-cp .env.example .env.local     # PowerShell: Copy-Item .env.example .env.local
-npm run dev                    # http://localhost:3000
+npm run dev            # http://localhost:3000, runs on sample content
 ```
+
+To connect real services, copy `.env.example` to `.env.local` and fill in what you need. Every variable is optional and documented there.
 
 | Script | What it does |
 | --- | --- |
 | `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / server |
-| `npm run typecheck` | `tsc --noEmit` |
-| `npm run lint` | ESLint (Next.js core-web-vitals + TypeScript rules) |
-| `npm test` | Unit tests (Vitest) |
-| `npm run test:e2e` | HTTP smoke test against a running server (`BASE_URL`, default `http://localhost:3000`) |
-| `npm run test:visual` | Responsive screenshots + accessibility checks in a real browser (Edge/Chrome) |
-| `npm run check` | typecheck + lint + tests + build |
-| `npm run seed` | Import the sample content into Sanity (`-- --dry` to preview) |
-| `npm run reviews:audit` | Read-only list of Sanity reviews that still need scoring under the Review Framework |
-| `npm run assets` | Regenerates the optimized brand/social images in `public/` from the source folders |
+| `npm run build` / `npm start` | Production build and server |
+| `npm run check` | Typecheck, lint, unit tests and build |
+| `npm test` | Unit tests |
+| `npm run test:e2e` | HTTP smoke test against a running server |
+| `npm run test:visual` | Responsive screenshots and accessibility checks in a real browser |
+| `npm run seed` | Import the sample content into a Sanity dataset |
+| `npm run reviews:audit` | List reviews that still need scoring |
+
+## Documentation
+
+- [Operations guide](docs/operations.md): environment variables, Sanity setup and publishing, integrations, SEO, security, testing and deployment
+- [Review framework](docs/review-framework.md): scoring methodology and editorial principles
+- [Video review template](docs/video-review-template.md): checklist for video reviews
+- [Design audit](docs/design-audit.md): brand assets, palette and typography
+
+## License
+
+The **source code** is released under the [MIT License](LICENSE).
+
+The **CouchGamers brand and content are not covered by it**: the name, logos, creator photos and illustrations, video thumbnails, the media kit, and the editorial text (articles, reviews, page copy). They remain © CouchGamersGR, all rights reserved. If you reuse the code, replace them with your own.
 
 ---
 
-## Environment variables
-
-Every variable is documented in [`.env.example`](./.env.example). Summary:
-
-| Variable | Scope | Needed for |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | public | Canonical URLs, sitemap, RSS, JSON-LD |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET` | public | Loading content from Sanity |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | public | Optional API version pin |
-| `SANITY_API_READ_TOKEN` | **server** | Draft mode / live preview |
-| `SANITY_API_WRITE_TOKEN` | **local only** | `npm run seed`; never set it on Vercel |
-| `SANITY_REVALIDATE_SECRET` | **server** | Webhook-driven cache refresh |
-| `TWITCH_CLIENT_ID`, `TWITCH_CLIENT_SECRET` | **server** | Live status and VOD list |
-| `NEXT_PUBLIC_TWITCH_PARENTS` | public | Extra hostnames for the Twitch player |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `CONTACT_TO_EMAIL`, `CONTACT_FROM_EMAIL` | **server** | Contact form delivery |
-| `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY` | public / **server** | Optional CAPTCHA |
-| `NEXT_PUBLIC_GA_MEASUREMENT_ID` | public | GA4 (after consent) |
-| `NEXT_PUBLIC_PLAUSIBLE_DOMAIN`, `NEXT_PUBLIC_PLAUSIBLE_SRC` | public | Plausible (cookieless) |
-| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | public | Search Console verification tag |
-| `ENABLE_NEWS_SITEMAP` | server | Serves `/news-sitemap.xml` when `true` |
-
-Server-only variables are read only in server code (`lib/email.ts` and `lib/twitch.ts` import `server-only`). Nothing without the `NEXT_PUBLIC_` prefix reaches the browser.
-
----
-
-## Project structure
-
-```
-app/
-  (site)/              public website (layout with header, footer, consent banner)
-    page.tsx           home
-    about/  articles/  reviews/  videos/  live/  partnerships/  contact/
-    articles/category/[slug]  articles/tag/[slug]  authors/[slug]
-    privacy-policy/  cookie-policy/  terms/
-  studio/[[...tool]]/  embedded Sanity Studio
-  api/contact          contact form endpoint
-  api/revalidate       Sanity webhook endpoint
-  api/draft-mode/*     enable/disable preview
-  sitemap.ts robots.ts manifest.ts feed.xml/ news-sitemap.xml/
-components/            UI, grouped by feature
-lib/
-  content/             data layer: one interface, Sanity or sample source
-  reviews/             Review Framework: pillars, weights, scoring formula, validation
-  seo/                 metadata and JSON-LD builders
-  contact.ts email.ts rate-limit.ts twitch.ts embeds.ts ...
-sanity/                schemas, desk structure, client, GROQ queries
-scripts/               seed, asset preparation, smoke test, visual check
-tests/                 Vitest unit tests
-docs/design-audit.md   brand assets, palette, typography, reference notes
-docs/review-framework.md  docs/video-review-template.md   review methodology, editorial principles, video checklist
-brand/ social-assets/ documents/   source material (not served)
-```
-
-All pages read data through `lib/content`. It picks the Sanity source when `NEXT_PUBLIC_SANITY_PROJECT_ID` is set and the sample source otherwise, so pages never know where content comes from. Singletons that have not been created in Sanity yet (home, about, partnerships, legal pages, settings) fall back to the sample defaults field by field.
-
----
-
-## Sanity CMS
-
-### 1. Create the project
-
-1. Sign in at [sanity.io/manage](https://www.sanity.io/manage) and create a project with a `production` dataset (public read is fine; drafts are never public).
-2. Put the project ID in `NEXT_PUBLIC_SANITY_PROJECT_ID`.
-3. Under **API → CORS origins**, add `http://localhost:3000` and `https://couchgamers.gr` (plus `https://www.couchgamers.gr` if used), each **with credentials allowed**. The Studio needs this to log in.
-
-### 2. Log in to the Studio
-
-Open `/studio` (for example `https://couchgamers.gr/studio`) and sign in with the Google/GitHub/email account that was invited to the Sanity project (**Manage → Members**). Give Stratos and Karmelina the *Editor* role. The Studio is `noindex` and excluded from `robots.txt`.
-
-### 3. Content model
-
-| Studio menu item | Contents |
-| --- | --- |
-| Άρθρα | All articles, featured articles, and *Δείγματα (για διαγραφή)*, a list of the sample articles |
-| Reviews | All reviews, *Χρειάζονται βαθμολόγηση* (not fully scored), *Video review plans*, *Δείγματα* |
-| Συντάκτες / Κατηγορίες / Tags | Authors (Stratos, Karmelina), article categories, tags |
-| Videos | YouTube / Twitch / TikTok / Instagram videos |
-| Πρόγραμμα streams | Livestream schedule: upcoming, past, all |
-| Αρχική σελίδα, Σελίδα «Η ομάδα», Σελίδα συνεργασιών | Page texts (singletons) |
-| Στατιστικά συνεργασιών, Media kit | Audience numbers with source/date, downloadable PDF |
-| Νομικές σελίδες | Privacy policy, cookie policy, terms |
-| Social links, Ρυθμίσεις site | Social profiles, site name/description, SEO defaults |
-
-Rules the schemas enforce:
-
-- **Reviews** follow the [Review Framework](#review-framework). The final score is calculated from the six category scores and can't be entered by hand. A review can't be published until every category is scored (or marked N/A where allowed). Review rating markup (JSON-LD) is emitted only for real, scored reviews.
-- **Partnership stats** show the value, the source and the "updated at" date together. The site ships with none, so the stats blocks on Home and Partnerships stay hidden until real figures are entered. Leave them empty rather than entering old numbers.
-- **Rates** are hidden unless *showRates* is switched on in the Partnerships page.
-- **Legal pages** show a "pending legal review" notice while *requiresLegalReview* is on. Have a lawyer review them, then switch it off.
-- Every content document has an **isSample** toggle ("Περιεχόμενο δείγματος"). Sample items carry a visible label, are `noindex` and stay out of the sitemap.
-
-### Review Framework
-
-A written review is one rich-text body (with inline photos, galleries and videos), followed automatically by a score card: verdict, total score, a compact six-category breakdown (one small "?" lists all weights on hover/tap), pros/cons and value for money. Written and video reviews share the same scores. The full methodology and editorial principles are in [`docs/review-framework.md`](./docs/review-framework.md), the video checklist is in [`docs/video-review-template.md`](./docs/video-review-template.md), and the public version is at `/reviews/methodology`.
-
-- **One source of truth:** `lib/reviews/framework.ts` holds the categories, weights, formula, score classes and validation. The site, the Studio live score panel and the tests all import it.
-- **Formula:** Σ(score × weight) ÷ Σ(weights of applicable categories), rounded half up to the nearest 0.5 (like the category scores) and shown as e.g. `8,0`. N/A categories are excluded and the remaining weights are normalised. Gameplay and Technical Performance can never be N/A.
-- **Value for Money** is a separate indicator in the verdict and never affects the score.
-- **Pre-framework reviews:** the old `score` field is kept read-only. Until all six categories are filled in, the site shows it labeled "Βαθμολογία πριν το CouchGamers Review Framework", with no breakdown. Reviews with no score at all show "Σε αξιολόγηση" and emit no rating markup. Slugs and URLs are unchanged.
-- **Finding reviews to re-score:** open **Reviews → Χρειάζονται βαθμολόγηση** in the Studio, or run `npm run reviews:audit`.
-- **Video review plans** link to a review and show its scores read-only, so the video can't contradict the written review. They're internal notes, but a *published* plan can be read through the API if the dataset is public. Keep plans as drafts or make the dataset private.
-
-### 4. Publishing
-
-Edit a document and press **Publish**. The site refreshes in two ways:
-
-- **With the webhook** (recommended): changes appear within seconds.
-- **Without it**: pages regenerate on their own within 60 seconds (`revalidate = 60`).
-
-### 5. Webhook for instant updates
-
-In **sanity.io/manage → API → Webhooks → Create webhook**:
-
-| Field | Value |
-| --- | --- |
-| URL | `https://couchgamers.gr/api/revalidate` |
-| Dataset | `production` |
-| Trigger on | Create, Update, Delete |
-| Filter | *(empty)* |
-| Projection | `{_type, "slug": slug.current}` |
-| HTTP method | POST |
-| Secret | same value as `SANITY_REVALIDATE_SECRET` |
-
-The endpoint verifies the signature and expires the `sanity`, `<type>` and `<type>:<slug>` cache tags. It answers `501` when no secret is configured and `401` for a bad signature.
-
-### 6. Draft mode and live preview
-
-1. Create a **Viewer** token (**API → Tokens**) and set it as `SANITY_API_READ_TOKEN` (server only).
-2. In the Studio, open the **Presentation** tool. It enables draft mode through `/api/draft-mode/enable` (secret-validated by `next-sanity`) and shows unpublished changes with click-to-edit overlays.
-3. A banner on the site shows that preview is on, with a link to `/api/draft-mode/disable`.
-
-Without a read token, `/api/draft-mode/enable` answers `501` and the site only ever shows published content.
-
-### 7. Import the sample content (optional)
-
-```bash
-# .env.local must contain NEXT_PUBLIC_SANITY_PROJECT_ID and SANITY_API_WRITE_TOKEN (an Editor token)
-npm run seed -- --dry   # prints what would be written
-npm run seed            # uploads images + media kit and writes 44 documents
-```
-
-The script uses deterministic IDs, so running it again overwrites the same documents instead of creating duplicates. **Caution:** it also overwrites singletons such as Home or About if they were already edited, so run it only on a fresh dataset. Imported articles, reviews and videos are flagged `isSample: true`. No audience numbers are imported: create **Στατιστικά συνεργασιών** yourself with current figures, their source and the date.
-
----
-
-## Twitch integration
-
-1. Register an application at [dev.twitch.tv/console](https://dev.twitch.tv/console/apps) (OAuth redirect `http://localhost`, category *Website Integration*).
-2. Set `TWITCH_CLIENT_ID` and `TWITCH_CLIENT_SECRET` (server only).
-
-The server uses the client-credentials flow to read `/helix/streams` and `/helix/videos` for `couchgamersgr`. The live status is cached for 60 seconds and VODs for 15 minutes. There are three states:
-
-| State | What the site shows |
-| --- | --- |
-| `live` | LIVE badge in the header, stream title/game, player |
-| `offline` | "Offline" status, schedule, latest VODs |
-| `unknown` (no credentials or API error) | Neutral copy and a link to the channel; **never** a LIVE badge |
-
-The player loads only after a click (no third-party request on page load). Twitch requires every hostname that embeds the player as a `parent` parameter. The current hostname is added automatically, and `NEXT_PUBLIC_TWITCH_PARENTS` can list extra ones.
-
-The schedule on `/live` comes from Sanity *livestream* documents that have a date. None are created by default, so no fake schedule appears.
-
----
-
-## Contact form and email
-
-`/contact` posts to `/api/contact`. On the server, the request goes through these checks in order:
-
-1. **Same-origin check** (403) and a 20 KB body limit (413)
-2. **Rate limit:** 5 submissions per 10 minutes per IP (429 with `Retry-After`)
-3. **Spam heuristics:** hidden honeypot field, and a fill time of at least 3 seconds and at most 24 hours (400)
-4. **Validation:** zod schema with Greek error messages (422)
-5. **Cloudflare Turnstile**, if configured (400)
-6. **Delivery through Resend:** `reply_to` is the sender's address, so replies go straight to them (200, or 502 on provider failure)
-
-When no email provider is configured, the API returns **503** and never reports a false success. In production, the contact page then shows the business email instead of the form; in development the form is shown with a warning. The form also works without JavaScript (POST + redirect).
-
-### Resend setup
-
-1. Create an account at [resend.com](https://resend.com) and add/verify the domain `couchgamers.gr` (DNS records for SPF/DKIM).
-2. Create an API key with *Sending access* and set `RESEND_API_KEY`.
-3. Set `CONTACT_FROM_EMAIL` to an address on the verified domain, e.g. `CouchGamersGR <contact@couchgamers.gr>`, and `CONTACT_TO_EMAIL` to the inbox (`couchgamersgr@gmail.com`).
-
-To test real delivery, run the smoke test with `SMOKE_SEND_EMAIL=1` against a configured server.
-
-### Turnstile setup (optional)
-
-Create a widget in the Cloudflare dashboard (**Turnstile → Add site**, hostnames `couchgamers.gr` and `localhost`), then set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`. Both must be set for Turnstile to activate.
-
----
-
-## Analytics and consent
-
-- **GA4** (`NEXT_PUBLIC_GA_MEASUREMENT_ID`): nothing is loaded until the visitor clicks *Αποδοχή* in the cookie banner. The choice is stored in `localStorage`. The footer button "Ρυθμίσεις cookies" reopens the banner; withdrawing consent deletes the `_ga*` cookies and reloads the page. IP anonymization is on.
-- **Plausible** (`NEXT_PUBLIC_PLAUSIBLE_DOMAIN`): cookieless and without personal data, so it loads without a banner. If you prefer to ask for consent for it too, remove it from `app/(site)/layout.tsx` or leave the variable empty.
-- With neither configured, no analytics script, cookie or banner exists at all.
-
-Update the cookie policy in the Studio to match the analytics you actually enable.
-
----
-
-## SEO
-
-- Per-page `title`, `description`, canonical URL, Open Graph and Twitter cards; editable per document through the SEO fields in Sanity.
-- **JSON-LD:**
-  - every page: `Organization` and `WebSite`
-  - articles: `Article` and `BreadcrumbList`
-  - reviews: `Review` with `VideoGame`, only for real scored reviews
-  - videos: `VideoObject`
-  - authors: `ProfilePage`
-- **`/sitemap.xml`:** pages, articles, real reviews, categories with content, tags with 3+ articles and authors, with images.
-- **`/robots.txt`:** blocks everything on preview deployments and outside production; in production it blocks only `/studio` and `/api/`.
-- **`/feed.xml`:** RSS 2.0 with the latest 30 articles.
-- **`/news-sitemap.xml`:** off by default (`ENABLE_NEWS_SITEMAP=true` turns it on). Only enable it once timely news is published regularly.
-- Filtered/search listings, thin tag pages, sample items and 404s are `noindex`.
-- Default OG image: `public/og-default.jpg` (1200×630). Social preview images can be overridden per document.
-
----
-
-## Security
-
-- **Security headers** on every response (`next.config.ts`):
-  - a strict Content-Security-Policy that allow-lists only the services in use
-  - HSTS
-  - `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`
-  - `frame-ancestors 'self'`
-- The Studio route gets its own headers (`noindex`) because Sanity needs a looser policy.
-- **Secrets:** all secrets are server-only. The write token is used only by the local seed script. The webhook and draft mode endpoints verify signatures/secrets.
-- **Embeds:** YouTube uses `youtube-nocookie.com`, and every third-party embed is click-to-load.
-- **Untrusted input:** contact form input is validated and HTML-escaped in the email. JSON-LD output escapes `<`.
-- **Redirects:** the draft-mode disable redirect accepts only relative paths.
-
----
-
-## Testing
-
-```bash
-npm run typecheck
-npm run lint
-npm test                 # unit tests: review scoring/N/A/validation, review mapping, slugify/format, embeds, contact, JSON-LD
-npm run build
-npm start                # in another terminal, then:
-npm run test:e2e         # routes, status codes, meta tags, JSON-LD, sitemap, headers, contact API
-npm run test:visual      # mobile 390 / tablet 820 / desktop 1440 screenshots + a11y checks
-```
-
-- **Smoke test** (`scripts/smoke-test.mjs`): set `BASE_URL` to test another host.
-- **Visual check** (`scripts/visual-check.mjs`):
-  - uses `playwright-core` with the installed Edge; set `BROWSER_PATH` for Chrome or another location
-  - flags horizontal overflow, missing/duplicate `h1`, images without `alt`, unlabeled controls and inputs, duplicate IDs, a missing `lang`, and console errors
-  - writes screenshots to `screenshots/` (git-ignored)
-  - `ROUTES=/,/live` limits the routes checked
-
-These checks are not a substitute for a manual pass with a screen reader and a Lighthouse run on the deployed site.
-
----
-
-## Deploying to Vercel
-
-1. Push the repository and import it in Vercel. The framework (Next.js) is detected automatically; leave the default build settings.
-2. Under **Settings → Environment Variables**, add the variables for **Production** (and Preview if wanted). Do **not** add `SANITY_API_WRITE_TOKEN`.
-3. Add the domain under **Settings → Domains**:
-   - `couchgamers.gr` as primary, with `www.couchgamers.gr` redirecting to it (or the reverse; keep `NEXT_PUBLIC_SITE_URL` in sync).
-   - At the registrar: an `A` record for the apex (`76.76.21.21`) and a `CNAME` `www → cname.vercel-dns.com`, or switch nameservers to Vercel.
-4. Add the production domain to the Sanity CORS origins, the Turnstile widget hostnames and the Resend domain.
-5. Create the Sanity webhook (above) pointing to the production URL.
-6. After the first deploy, run the smoke test against the live site: `BASE_URL=https://couchgamers.gr npm run test:e2e`.
-
-Preview deployments are automatically `Disallow: /` in robots.txt, so they are never indexed.
-
----
-
-## Google Search Console
-
-1. In [Search Console](https://search.google.com/search-console), add a **Domain property** for `couchgamers.gr` and verify it with the DNS TXT record (recommended). Alternatively, add a URL-prefix property and put the HTML-tag token in `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`.
-2. Under **Sitemaps**, submit `https://couchgamers.gr/sitemap.xml`.
-3. Use **URL inspection** on the home page and one article to confirm they are indexable and the structured data is detected. The [Rich Results Test](https://search.google.com/test/rich-results) can also check a review page.
-
----
-
-## Removing the sample content
-
-Sample content exists so the layout can be reviewed before real content is written. Everything sample-related is labeled on the page ("Δείγμα" / "Ενδεικτική"), `noindex` and excluded from the sitemap.
-
-- **Without Sanity:** the samples live in `lib/content/sample-data.ts`. Connecting a Sanity project replaces them automatically for all lists (articles, reviews, videos).
-- **After `npm run seed`:** in the Studio, open **Άρθρα → Δείγματα (για διαγραφή)** and delete each sample article. Then do the same for the review and the videos marked "Περιεχόμενο δείγματος", or replace their content and switch the toggle off.
-  - The sample review has illustrative category scores (labeled "Ενδεικτική"). Never publish it as a real review.
-- **Singletons** (Home, About, Partnerships, Settings): edit the texts in the Studio.
-- **Legal pages:** replace the template text, have it reviewed, then switch *requiresLegalReview* off.
-- **Partnership stats:** enter current numbers with their source and date, or leave them empty (the section is then hidden).
-
----
-
-## Known limitations
-
-- **404 pages rendered by `notFound()`** inside the site routes (unknown article, author or URL) return the correct `404` status with `noindex`. However, the initial server HTML is Next.js's minimal error shell; the branded 404 page is then rendered in the browser. Visitors see the full page, but crawlers and no-JS clients get an almost empty document. This happens in the current Next.js 16 release and should be rechecked after upgrades.
-- **Rate limit is per server instance** (in memory). On Vercel each function instance has its own counter, so the limit is approximate. For a strict global limit, replace `lib/rate-limit.ts` with a shared store (e.g. Upstash Redis). Turnstile is the stronger protection.
-- **`npm audit`** reports moderate/high findings in the dependency chain of the Sanity CLI (`@vercel/frameworks → js-yaml`). They affect build/CLI tooling, not the deployed site. The only suggested fix is a major downgrade of `sanity`, so it is left as is until upstream updates.
-- **Not verified against live services during development:** a real Sanity project (Studio login, webhook, draft mode, seed write), Twitch API credentials, Resend delivery, Turnstile, GA4 and Plausible. Their code paths and graceful fallbacks were tested; the live connections must be tested once credentials exist.
-- The upcoming-stream schedule appears only when livestream documents with dates are entered in the Studio.
-- The site is Greek-only by design; there is no language switcher.
+<p align="center">
+  Built by <a href="https://github.com/StratosMylonas">Stratos Mylonas</a> · one half of CouchGamersGR
+</p>
